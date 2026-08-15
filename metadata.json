@@ -1,0 +1,6 @@
+{
+  "name": "Foundation Learning Hub Home Lesson",
+  "description": "Personalized AI Home Lesson platform for Nigerian primary school pupils with mastery learning, patient AI teachers (Teacher Amaka & Teacher Tunde), visual teaching aids, and parent/admin tracking.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
