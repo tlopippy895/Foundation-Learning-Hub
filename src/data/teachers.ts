@@ -1,4 +1,6 @@
 import { TeacherProfile } from '../types';
+import teacherAmakaAvatar from '../assets/images/teacher_amaka_avatar_1786881990192.jpg';
+import teacherTundeAvatar from '../assets/images/teacher_tunde_avatar_1786882002576.jpg';
 
 export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile> = {
   teacher_amaka: {
@@ -8,7 +10,7 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'female',
     ageAppearance: 35,
     personality: 'Warm, Motherly, Energetic, Patient, and deeply encouraging',
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80',
+    avatarUrl: teacherAmakaAvatar,
     avatarBg: 'from-amber-400 to-orange-500',
     accentColor: '#d97706',
     tagline: 'Step by step, my star! Every child is a champion when we take our time.',
@@ -28,8 +30,11 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
       'Wonderful effort! Let us try another friendly way to solve this.'
     ],
     voiceGender: 'female',
-    voicePitch: 1.15,
-    voiceRate: 0.92,
+    voicePitch: 1.12,
+    voiceRate: 0.90,
+    voiceAccent: 'Nigerian English (Melodic & Warm)',
+    voiceLocale: 'en-NG',
+    voiceDescription: 'Warm, maternal Nigerian female voice with authentic melodic intonation and gentle pacing',
   },
   teacher_tunde: {
     id: 'teacher_tunde',
@@ -38,7 +43,7 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'male',
     ageAppearance: 40,
     personality: 'Calm, Friendly, Methodical, Humorous, and reassuring',
-    avatarUrl: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=300&auto=format&fit=crop&q=80',
+    avatarUrl: teacherTundeAvatar,
     avatarBg: 'from-emerald-500 to-teal-600',
     accentColor: '#059669',
     tagline: 'Slow and steady wins the race. Mastery comes from understanding, not rushing.',
@@ -58,7 +63,10 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
       'Good try! Let me show you a quick trick that makes this super simple.'
     ],
     voiceGender: 'male',
-    voicePitch: 0.95,
-    voiceRate: 0.9,
+    voicePitch: 0.96,
+    voiceRate: 0.88,
+    voiceAccent: 'Nigerian English (Calm & Resonant)',
+    voiceLocale: 'en-NG',
+    voiceDescription: 'Calm, friendly Nigerian male baritone with reassuring pacing and clear articulation',
   },
 };

@@ -31,6 +31,9 @@ export interface TeacherProfile {
   voiceGender: 'female' | 'male';
   voicePitch: number;
   voiceRate: number;
+  voiceAccent?: string;
+  voiceLocale?: string;
+  voiceDescription?: string;
 }
 
 export type TeachingAidType =

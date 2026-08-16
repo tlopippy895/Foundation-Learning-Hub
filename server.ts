@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import dotenv from 'dotenv';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Modality } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 
 dotenv.config();
@@ -328,6 +328,54 @@ Include:
     res.json({
       report: `Parent Report for ${req.body.pupilName}:\n\nYour child is making steady progress! For weak areas, spend 10 minutes each evening using real objects like counting matchsticks or beans on the dining table. Consistency and patience will build complete mastery.`,
     });
+  }
+});
+
+// Nigerian Voice Teacher TTS Endpoint using Gemini TTS with Nigerian accent/persona prompting
+app.post('/api/ai-teacher/tts', async (req, res) => {
+  try {
+    const { text, teacherId } = req.body;
+    if (!text || typeof text !== 'string') {
+      return res.status(400).json({ error: 'Text prompt is required' });
+    }
+
+    const isAmaka = teacherId !== 'teacher_tunde';
+    const teacherName = isAmaka ? 'Teacher Amaka' : 'Teacher Tunde';
+    // 'Kore' delivers a warm maternal voice for Teacher Amaka; 'Zephyr' / 'Fenrir' delivers a calm resonant teacher voice for Teacher Tunde
+    const voiceName = isAmaka ? 'Kore' : 'Zephyr';
+
+    const prompt = isAmaka
+      ? `Speak cheerfully with a warm, melodic Nigerian primary school teacher accent (Teacher Amaka): ${text}`
+      : `Speak clearly with a calm, friendly Nigerian male primary school educator accent (Teacher Tunde): ${text}`;
+
+    const ai = getGenAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.1-flash-tts-preview',
+      contents: [{ parts: [{ text: prompt }] }],
+      config: {
+        responseModalities: [Modality.AUDIO],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName },
+          },
+        },
+      },
+    });
+
+    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (base64Audio) {
+      return res.json({
+        audio: base64Audio,
+        format: 'pcm',
+        sampleRate: 24000,
+        teacher: teacherName,
+        accent: 'Nigerian English (en-NG)',
+      });
+    }
+    res.status(404).json({ error: 'No audio returned' });
+  } catch (error: any) {
+    console.warn('Gemini TTS endpoint notice (will use browser Nigerian voice synthesis):', error?.message || error);
+    res.status(500).json({ error: 'TTS unavailable, client will use browser Nigerian voice' });
   }
 });
 

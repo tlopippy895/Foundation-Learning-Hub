@@ -97,9 +97,11 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   const speakTeacherScript = (text: string) => {
     setIsSpeakingPhase(true);
     speechService.speak(text, {
+      teacherId: pupil.selectedTeacherId,
       gender: teacher.voiceGender,
       pitch: teacher.voicePitch,
       rate: teacher.voiceRate,
+      onStart: () => setIsSpeakingPhase(true),
       onEnd: () => setIsSpeakingPhase(false),
       onError: () => setIsSpeakingPhase(false),
     });

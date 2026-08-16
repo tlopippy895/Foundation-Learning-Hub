@@ -11,10 +11,12 @@ import {
   Sparkles,
   BarChart3,
   Layers,
+  Volume2,
 } from 'lucide-react';
 import { Lesson, Pupil, PupilProgress, TeacherProfile, LessonPhaseContent, LessonPhase } from '../../types';
 import { TEACHERS } from '../../data/teachers';
 import { saveLesson } from '../../services/api';
+import { speechService } from '../../services/speech';
 
 interface AdminDashboardProps {
   lessons: Lesson[];
@@ -341,14 +343,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Teacher Amaka Configuration */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#FCD34D]">
-                  <img src={teacherAmaka.avatarUrl} alt="Teacher Amaka" className="w-full h-full object-cover" />
+              <div className="flex items-center justify-between gap-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#FCD34D]">
+                    <img src={teacherAmaka.avatarUrl} alt="Teacher Amaka" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-black text-[#1A202C]">{teacherAmaka.name}</h3>
+                      <span className="text-[10px] font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2 py-0.5 rounded-full">
+                        🇳🇬 en-NG Voice
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#D97706] font-bold">{teacherAmaka.personality || 'Senior Primary Specialist'}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-[#1A202C]">{teacherAmaka.name}</h3>
-                  <p className="text-xs text-[#D97706] font-bold">{teacherAmaka.style} • {teacherAmaka.age} yrs</p>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    speechService.speak(
+                      'Kedu, my champion! I am Teacher Amaka. Every child is a superstar when we take our time and count together!',
+                      {
+                        teacherId: 'teacher_amaka',
+                        gender: 'female',
+                        pitch: teacherAmaka.voicePitch,
+                        rate: teacherAmaka.voiceRate,
+                      }
+                    )
+                  }
+                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                  title="Test Nigerian voice for Teacher Amaka"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Test Voice</span>
+                </button>
               </div>
 
               <div>
@@ -395,14 +424,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Teacher Tunde Configuration */}
             <div className="bg-white p-6 sm:p-8 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-300">
-                  <img src={teacherTunde.avatarUrl} alt="Teacher Tunde" className="w-full h-full object-cover" />
+              <div className="flex items-center justify-between gap-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-300">
+                    <img src={teacherTunde.avatarUrl} alt="Teacher Tunde" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-black text-[#1A202C]">{teacherTunde.name}</h3>
+                      <span className="text-[10px] font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2 py-0.5 rounded-full">
+                        🇳🇬 en-NG Voice
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#008751] font-bold">{teacherTunde.personality || 'Literacy Specialist'}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-[#1A202C]">{teacherTunde.name}</h3>
-                  <p className="text-xs text-[#008751] font-bold">{teacherTunde.style} • {teacherTunde.age} yrs</p>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    speechService.speak(
+                      'Bawo ni, my smart student! I am Teacher Tunde. Welcome to our home lesson. We will master every single concept together.',
+                      {
+                        teacherId: 'teacher_tunde',
+                        gender: 'male',
+                        pitch: teacherTunde.voicePitch,
+                        rate: teacherTunde.voiceRate,
+                      }
+                    )
+                  }
+                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                  title="Test Nigerian voice for Teacher Tunde"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Test Voice</span>
+                </button>
               </div>
 
               <div>

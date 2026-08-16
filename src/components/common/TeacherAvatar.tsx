@@ -41,6 +41,7 @@ export const TeacherAvatar: React.FC<TeacherAvatarProps> = ({
             src={teacher.avatarUrl}
             alt={teacher.name}
             className="w-full h-full object-cover object-top"
+            referrerPolicy="no-referrer"
           />
         </div>
 
@@ -58,10 +59,11 @@ export const TeacherAvatar: React.FC<TeacherAvatarProps> = ({
       {showSpeechBubble && (
         <div className="flex-1 bg-[#FDFCF0] border-2 border-[#E2E8F0] rounded-3xl p-4 shadow-sm relative before:absolute before:top-4 before:-left-2 before:w-3 before:h-3 before:bg-[#FDFCF0] before:border-l-2 before:border-b-2 before:border-[#E2E8F0] before:rotate-45">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="font-black text-sm text-[#1A202C]">{teacher.name}</span>
-              <span className="text-[10px] text-[#008751] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-black">
-                AI Home Teacher
+              <span className="text-[10px] text-[#008751] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-black flex items-center gap-1">
+                <span>🇳🇬</span>
+                <span>Nigerian Accent</span>
               </span>
             </div>
 

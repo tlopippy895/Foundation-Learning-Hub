@@ -58,7 +58,12 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
     const newTeacher = TEACHERS[teacherId];
     speechService.speak(
       `Hello ${pupil.name}! I am ${newTeacher.name}. I am so happy to be your home teacher today. Let us learn together!`,
-      { gender: newTeacher.voiceGender, pitch: newTeacher.voicePitch, rate: newTeacher.voiceRate }
+      {
+        teacherId,
+        gender: newTeacher.voiceGender,
+        pitch: newTeacher.voicePitch,
+        rate: newTeacher.voiceRate,
+      }
     );
   };
 
