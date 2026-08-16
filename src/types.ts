@@ -22,6 +22,7 @@ export interface TeacherProfile {
   ageAppearance: number;
   personality: string;
   avatarUrl: string;
+  standingAvatarUrl?: string;
   avatarBg: string;
   accentColor: string;
   tagline: string;

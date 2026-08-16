@@ -1,11 +1,36 @@
 import { Pupil, PupilProgress, Lesson, TeachingAidConfig } from '../types';
 import { INITIAL_LESSONS, INITIAL_PUPILS, INITIAL_PROGRESS } from '../data/curriculum';
+import { getSupabase } from './supabase';
 
 const LOCAL_STORAGE_KEY_PUPILS = 'flh_pupils_v1';
 const LOCAL_STORAGE_KEY_PROGRESS = 'flh_progress_v1';
 const LOCAL_STORAGE_KEY_LESSONS = 'flh_lessons_v1';
 
 export async function fetchPupils(): Promise<Pupil[]> {
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('pupils').select('*').order('created_at', { ascending: false });
+      if (!error && data && data.length > 0) {
+        const formatted: Pupil[] = data.map((item: any) => ({
+          id: item.id,
+          parentId: item.parent_id || item.parentId || 'parent_1',
+          name: item.name,
+          age: Number(item.age) || 6,
+          classLevel: item.class_level || item.classLevel || 'Primary 1',
+          learningLevel: item.learning_level || item.learningLevel || 'Needs Extra Support',
+          selectedTeacherId: item.selected_teacher_id || item.selectedTeacherId || 'teacher_amaka',
+          avatarSeed: item.avatar_seed || item.avatarSeed || 'pupil',
+          createdAt: item.created_at || item.createdAt || new Date().toISOString(),
+        }));
+        localStorage.setItem(LOCAL_STORAGE_KEY_PUPILS, JSON.stringify(formatted));
+        return formatted;
+      }
+    } catch (err) {
+      console.warn('Supabase fetchPupils failed, trying API/local fallback', err);
+    }
+  }
+
   try {
     const res = await fetch('/api/pupils');
     if (res.ok) {
@@ -23,6 +48,45 @@ export async function fetchPupils(): Promise<Pupil[]> {
 }
 
 export async function createPupil(pupilData: Partial<Pupil>): Promise<Pupil> {
+  const newPupilId = pupilData.id || `pupil_${Date.now()}`;
+  const pupilToSave: Pupil = {
+    id: newPupilId,
+    parentId: pupilData.parentId || 'parent_1',
+    name: pupilData.name || 'New Learner',
+    age: pupilData.age || 6,
+    classLevel: pupilData.classLevel || 'Primary 1',
+    learningLevel: pupilData.learningLevel || 'Needs Extra Support',
+    selectedTeacherId: pupilData.selectedTeacherId || 'teacher_amaka',
+    avatarSeed: (pupilData.name || 'pupil').toLowerCase().replace(/\s+/g, '_'),
+    createdAt: new Date().toISOString(),
+  };
+
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('pupils').insert({
+        id: pupilToSave.id,
+        parent_id: pupilToSave.parentId,
+        name: pupilToSave.name,
+        age: pupilToSave.age,
+        class_level: pupilToSave.classLevel,
+        learning_level: pupilToSave.learningLevel,
+        selected_teacher_id: pupilToSave.selectedTeacherId,
+        avatar_seed: pupilToSave.avatarSeed,
+        created_at: pupilToSave.createdAt,
+      }).select().single();
+
+      if (!error && data) {
+        const current = await fetchPupils();
+        const updated = [pupilToSave, ...current.filter(p => p.id !== pupilToSave.id)];
+        localStorage.setItem(LOCAL_STORAGE_KEY_PUPILS, JSON.stringify(updated));
+        return pupilToSave;
+      }
+    } catch (err) {
+      console.warn('Supabase createPupil fallback to API', err);
+    }
+  }
+
   try {
     const res = await fetch('/api/pupils', {
       method: 'POST',
@@ -39,21 +103,10 @@ export async function createPupil(pupilData: Partial<Pupil>): Promise<Pupil> {
     console.warn('Offline pupil creation fallback', e);
   }
 
-  const fallbackPupil: Pupil = {
-    id: `pupil_${Date.now()}`,
-    parentId: pupilData.parentId || 'parent_1',
-    name: pupilData.name || 'New Learner',
-    age: pupilData.age || 6,
-    classLevel: pupilData.classLevel || 'Primary 1',
-    learningLevel: pupilData.learningLevel || 'Needs Extra Support',
-    selectedTeacherId: pupilData.selectedTeacherId || 'teacher_amaka',
-    avatarSeed: (pupilData.name || 'pupil').toLowerCase().replace(/\s+/g, '_'),
-    createdAt: new Date().toISOString(),
-  };
   const current = await fetchPupils();
-  const updated = [...current, fallbackPupil];
+  const updated = [...current, pupilToSave];
   localStorage.setItem(LOCAL_STORAGE_KEY_PUPILS, JSON.stringify(updated));
-  return fallbackPupil;
+  return pupilToSave;
 }
 
 export async function fetchLessons(): Promise<Lesson[]> {
@@ -80,6 +133,42 @@ export async function saveLesson(lesson: Lesson): Promise<Lesson[]> {
 }
 
 export async function fetchPupilProgress(pupilId?: string): Promise<PupilProgress[]> {
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      let query = supabase.from('progress_records').select('*').order('completed_at', { ascending: false });
+      if (pupilId) {
+        query = query.eq('pupil_id', pupilId);
+      }
+      const { data, error } = await query;
+      if (!error && data && data.length > 0) {
+        const formatted: PupilProgress[] = data.map((item: any) => ({
+          id: item.id,
+          pupilId: item.pupil_id || item.pupilId,
+          lessonId: item.lesson_id || item.lessonId,
+          subject: item.subject,
+          topic: item.topic,
+          week: Number(item.week) || 1,
+          classLevel: item.class_level || item.classLevel || 'Primary 1',
+          score: Number(item.score) || 0,
+          correctCount: Number(item.correct_count) || Number(item.correctCount) || 0,
+          totalQuestions: Number(item.total_questions) || Number(item.totalQuestions) || 5,
+          masteryStatus: item.mastery_status || item.masteryStatus || 'DEVELOPING',
+          attempts: Number(item.attempts) || 1,
+          weakAreas: item.weak_areas || item.weakAreas || [],
+          strongAreas: item.strong_areas || item.strongAreas || [],
+          completedAt: item.completed_at || item.completedAt || new Date().toISOString(),
+          teacherFeedback: item.teacher_feedback || item.teacherFeedback || '',
+          actionRecommendation: item.action_recommendation || item.actionRecommendation || '',
+        }));
+        localStorage.setItem(LOCAL_STORAGE_KEY_PROGRESS, JSON.stringify(formatted));
+        return formatted;
+      }
+    } catch (err) {
+      console.warn('Supabase fetchPupilProgress failed, using API/local fallback', err);
+    }
+  }
+
   try {
     const url = pupilId ? `/api/progress?pupilId=${pupilId}` : '/api/progress';
     const res = await fetch(url);
@@ -101,20 +190,6 @@ export async function fetchPupilProgress(pupilId?: string): Promise<PupilProgres
 }
 
 export async function recordLessonProgress(progressData: Partial<PupilProgress>): Promise<PupilProgress> {
-  try {
-    const res = await fetch('/api/progress', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(progressData),
-    });
-    if (res.ok) {
-      const saved = await res.json();
-      return saved;
-    }
-  } catch (e) {
-    console.warn('Offline progress saving fallback', e);
-  }
-
   const score = progressData.score || 0;
   let masteryStatus: PupilProgress['masteryStatus'] = 'DEVELOPING';
   if (score >= 80) masteryStatus = 'MASTERED';
@@ -123,7 +198,7 @@ export async function recordLessonProgress(progressData: Partial<PupilProgress>)
   else masteryStatus = 'INTERVENTION_REQUIRED';
 
   const record: PupilProgress = {
-    id: `prog_${Date.now()}`,
+    id: progressData.id || `prog_${Date.now()}`,
     pupilId: progressData.pupilId || 'pupil_daniel',
     lessonId: progressData.lessonId || 'p1_math_w1',
     subject: progressData.subject || 'Mathematics',
@@ -140,16 +215,66 @@ export async function recordLessonProgress(progressData: Partial<PupilProgress>)
     completedAt: new Date().toISOString(),
     teacherFeedback: progressData.teacherFeedback || 'Well done for putting in your best effort!',
     actionRecommendation:
-      masteryStatus === 'MASTERED'
+      progressData.actionRecommendation ||
+      (masteryStatus === 'MASTERED'
         ? 'Mastered! Move forward to next week.'
-        : 'Repeat practice with visual aids.',
+        : 'Repeat practice with visual aids.'),
   };
+
+  const supabase = getSupabase();
+  if (supabase) {
+    try {
+      const { error } = await supabase.from('progress_records').upsert({
+        id: record.id,
+        pupil_id: record.pupilId,
+        lesson_id: record.lessonId,
+        subject: record.subject,
+        topic: record.topic,
+        week: record.week,
+        class_level: record.classLevel,
+        score: record.score,
+        correct_count: record.correctCount,
+        total_questions: record.totalQuestions,
+        mastery_status: record.masteryStatus,
+        attempts: record.attempts,
+        weak_areas: record.weakAreas,
+        strong_areas: record.strongAreas,
+        completed_at: record.completedAt,
+        teacher_feedback: record.teacherFeedback,
+        action_recommendation: record.actionRecommendation,
+      });
+
+      if (!error) {
+        const all = await fetchPupilProgress();
+        const updated = [...all.filter((p) => !(p.pupilId === record.pupilId && p.lessonId === record.lessonId)), record];
+        localStorage.setItem(LOCAL_STORAGE_KEY_PROGRESS, JSON.stringify(updated));
+        return record;
+      }
+    } catch (err) {
+      console.warn('Supabase recordLessonProgress fallback to API', err);
+    }
+  }
+
+  try {
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(progressData),
+    });
+    if (res.ok) {
+      const saved = await res.json();
+      return saved;
+    }
+  } catch (e) {
+    console.warn('Offline progress saving fallback', e);
+  }
 
   const all = await fetchPupilProgress();
   const updated = [...all.filter((p) => !(p.pupilId === record.pupilId && p.lessonId === record.lessonId)), record];
   localStorage.setItem(LOCAL_STORAGE_KEY_PROGRESS, JSON.stringify(updated));
   return record;
 }
+
 
 export async function askAITeacher(params: {
   teacherId: string;

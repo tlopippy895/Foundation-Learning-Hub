@@ -173,15 +173,27 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
           <div className="bg-white rounded-[32px] sm:rounded-[40px] p-6 sm:p-10 shadow-md border-2 border-[#E2E8F0] flex flex-col flex-1 justify-between">
             {/* Teacher Greeting Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6 mb-6">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 bg-[#FEF3C7] rounded-[28px] sm:rounded-[32px] border-4 border-[#F59E0B] flex items-center justify-center text-5xl sm:text-6xl shadow-inner shrink-0 overflow-hidden">
-                {pupil.selectedTeacherId === 'teacher_tunde' ? '👨🏾‍🏫' : '👩🏾‍🏫'}
+              <div className="w-24 h-24 sm:w-28 sm:h-28 bg-[#FEF3C7] rounded-[28px] sm:rounded-[32px] border-4 border-[#008751] flex items-center justify-center shrink-0 overflow-hidden shadow-sm relative">
+                {teacher.standingAvatarUrl || teacher.avatarUrl ? (
+                  <img
+                    src={teacher.standingAvatarUrl || teacher.avatarUrl}
+                    alt={teacher.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="text-5xl sm:text-6xl">
+                    {pupil.selectedTeacherId === 'teacher_tunde' ? '👨🏾‍🏫' : '👩🏾‍🏫'}
+                  </span>
+                )}
+                <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full"></span>
               </div>
               <div className="flex-1">
                 <div className="bg-[#F3F4F6] border border-[#E2E8F0] inline-block px-3.5 py-1 rounded-full text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
                   {pupil.classLevel} • {todaysLesson?.subject || 'Curriculum'} • Week {todaysLesson?.week || 1}
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-[#1A202C] tracking-tight">
-                  {teacher.name} is Ready!
+                  {teacher.name} is at the Whiteboard!
                 </h2>
                 <p className="text-base sm:text-lg text-gray-600 font-medium mt-0.5">
                   "Good morning {pupil.name}. Let's learn together step by step!"

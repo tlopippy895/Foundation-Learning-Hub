@@ -3,6 +3,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 dotenv.config();
 
@@ -10,6 +11,28 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
+
+// Initialize Supabase Server Client (Lazy)
+let serverSupabase: SupabaseClient | null = null;
+function getSupabase(): SupabaseClient | null {
+  if (serverSupabase) return serverSupabase;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY;
+
+  if (url && key && url.startsWith('http')) {
+    try {
+      serverSupabase = createClient(url, key);
+      return serverSupabase;
+    } catch (e) {
+      console.warn('Could not initialize Supabase on server:', e);
+    }
+  }
+  return null;
+}
 
 // Initialize Google GenAI client (Server-Side only)
 let aiClient: GoogleGenAI | null = null;
@@ -100,11 +123,22 @@ app.get('/api/health', (req, res) => {
 });
 
 // Pupils
-app.get('/api/pupils', (req, res) => {
+app.get('/api/pupils', async (req, res) => {
+  const sb = getSupabase();
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('pupils').select('*').order('created_at', { ascending: false });
+      if (!error && data && data.length > 0) {
+        return res.json(data);
+      }
+    } catch (e) {
+      console.warn('Server Supabase pupils query failed, using in-memory', e);
+    }
+  }
   res.json(storedPupils);
 });
 
-app.post('/api/pupils', (req, res) => {
+app.post('/api/pupils', async (req, res) => {
   const { name, age, classLevel, learningLevel, selectedTeacherId, parentId } = req.body;
   if (!name) {
     return res.status(400).json({ error: 'Pupil name is required' });
@@ -120,19 +154,60 @@ app.post('/api/pupils', (req, res) => {
     avatarSeed: name.toLowerCase().replace(/\s+/g, '_'),
     createdAt: new Date().toISOString(),
   };
+
+  const sb = getSupabase();
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('pupils').insert({
+        id: newPupil.id,
+        parent_id: newPupil.parentId,
+        name: newPupil.name,
+        age: newPupil.age,
+        class_level: newPupil.classLevel,
+        learning_level: newPupil.learningLevel,
+        selected_teacher_id: newPupil.selectedTeacherId,
+        avatar_seed: newPupil.avatarSeed,
+        created_at: newPupil.createdAt,
+      }).select().single();
+      if (!error && data) {
+        storedPupils.push(newPupil);
+        return res.status(201).json(data);
+      }
+    } catch (e) {
+      console.warn('Server Supabase pupil insert error:', e);
+    }
+  }
+
   storedPupils.push(newPupil);
   res.status(201).json(newPupil);
 });
 
 // Progress Records
-app.get('/api/progress', (req, res) => {
+app.get('/api/progress', async (req, res) => {
   const pupilId = req.query.pupilId as string;
+  const sb = getSupabase();
+  if (sb) {
+    try {
+      let query = sb.from('progress_records').select('*').order('completed_at', { ascending: false });
+      if (pupilId) {
+        query = query.eq('pupil_id', pupilId);
+      }
+      const { data, error } = await query;
+      if (!error && data && data.length > 0) {
+        return res.json(data);
+      }
+    } catch (e) {
+      console.warn('Server Supabase progress query error:', e);
+    }
+  }
+
   if (pupilId) {
     const filtered = storedProgress.filter((p) => p.pupilId === pupilId);
     return res.json(filtered);
   }
   res.json(storedProgress);
 });
+
 
 app.post('/api/progress', (req, res) => {
   const {
