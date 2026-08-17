@@ -1,18 +1,34 @@
-export type UserRole = 'pupil' | 'parent' | 'admin';
+export type UserRole = 'pupil' | 'parent' | 'teacher' | 'admin';
 
-export type ClassLevel = 'Primary 1' | 'Primary 2';
+export type ClassLevel =
+  | 'Primary 1'
+  | 'Primary 2'
+  | 'Primary 3'
+  | 'Primary 4'
+  | 'Primary 5'
+  | 'Primary 6';
 
-export type SubjectName = 'Mathematics' | 'English Language';
+export type TermName = 'First Term' | 'Second Term' | 'Third Term';
+
+export type SubjectName =
+  | 'Mathematics'
+  | 'English Language'
+  | 'Basic Science'
+  | 'Social Studies'
+  | 'Creative Art'
+  | 'Computer Studies'
+  | 'Religious Studies';
 
 export type MasteryStatus = 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INTERVENTION_REQUIRED';
 
 export type LessonPhase =
-  | 'welcome_revision' // Part 1 (5 mins)
-  | 'introduction' // Part 2 (10 mins)
-  | 'teaching_explanation' // Part 3 (10 mins)
-  | 'guided_practice' // Part 4 (10 mins)
-  | 'assessment' // Part 5 (5 mins)
-  | 'feedback_recommendation'; // Part 6 (5 mins)
+  | 'welcome_revision' // 5 mins: Introduction and revision
+  | 'introduction' // Introduction
+  | 'teaching_explanation' // 15 mins: AI teacher explanation
+  | 'teaching_aid_demo' // 10 mins: Teaching aid demonstration
+  | 'guided_practice' // 10 mins: Practice activity
+  | 'assessment' // 5 mins: Assessment
+  | 'feedback_recommendation'; // Summary & Parent Report
 
 export interface TeacherProfile {
   id: 'teacher_amaka' | 'teacher_tunde';
@@ -27,6 +43,7 @@ export interface TeacherProfile {
   accentColor: string;
   tagline: string;
   introduction: string;
+  systemPrompt?: string;
   encouragements: string[];
   remedialPrompts: string[];
   voiceGender: 'female' | 'male';
@@ -47,7 +64,11 @@ export type TeachingAidType =
   | 'phonics_cards'
   | 'word_family'
   | 'sentence_builder'
-  | 'story_reader';
+  | 'story_reader'
+  | 'naira_currency'
+  | 'science_model'
+  | 'social_studies_map'
+  | 'computer_keyboard';
 
 export interface TeachingAidConfig {
   id: string;
@@ -55,6 +76,7 @@ export interface TeachingAidConfig {
   title: string;
   description: string;
   interactiveData: Record<string, any>;
+  culturalContext?: string;
 }
 
 export interface QuestionOption {
@@ -73,35 +95,43 @@ export interface InteractiveQuestion {
   correctOptionId: string;
   teachingAidRef?: TeachingAidConfig;
   hint: string;
-  patientRemediation: string; // "Good attempt! Let's count again together..."
+  patientRemediation: string; // Nigerian contextual guidance: "Good try! Remember in our market..."
+  nigerianContext?: string;
 }
 
 export interface LessonPhaseContent {
   phase: LessonPhase;
   phaseNumber: number;
   title: string;
-  durationMinutes: number;
+  durationMinutes: number; // 5, 15, 10, 10, 5
   teacherScript: string;
   keyPoints: string[];
   teachingAid?: TeachingAidConfig;
   guidedQuestions?: InteractiveQuestion[];
+  whiteboardNotes?: string[];
+  nigerianExamples?: string[];
 }
 
 export interface Lesson {
   id: string;
   classLevel: ClassLevel;
-  term: number;
+  term: number | string; // 1, 2, 3 or 'First Term'
   week: number;
   subject: SubjectName;
   topic: string;
   subTopic?: string;
   learningObjectives: string[];
-  phases: Record<LessonPhase, LessonPhaseContent>;
+  phases: Partial<Record<LessonPhase, LessonPhaseContent>> & Record<string, any>;
   assessmentQuestions: InteractiveQuestion[];
   standardDurationMinutes: number; // 45 minutes
 }
 
-export type LearningSupportLevel = 'Beginner' | 'Intermediate' | 'Needs Extra Support' | 'On Track' | 'Advanced';
+export type LearningSupportLevel =
+  | 'Beginner'
+  | 'Intermediate'
+  | 'Needs Extra Support'
+  | 'On Track'
+  | 'Advanced';
 
 export interface Pupil {
   id: string;
@@ -112,12 +142,32 @@ export interface Pupil {
   learningLevel: LearningSupportLevel;
   selectedTeacherId: 'teacher_amaka' | 'teacher_tunde';
   avatarSeed: string;
+  starsCount?: number;
+  completedLessonsCount?: number;
+  learningPace?: 'patient_slow' | 'standard' | 'accelerated';
+  createdAt: string;
+  lastActiveAt?: string;
+}
+
+export interface ParentProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phoneNumber?: string;
+  stateOfResidence?: string;
+  childrenCount: number;
+  childrenIds: string[];
+  preferredLanguage?: string;
+  whatsappReportsEnabled?: boolean;
+  subscriptionTier?: 'free_trial' | 'standard_monthly' | 'family_term' | 'annual_vip';
+  subscriptionExpiresAt?: string;
   createdAt: string;
 }
 
 export interface PupilProgress {
   id: string;
   pupilId: string;
+  parentId?: string;
   lessonId: string;
   subject: SubjectName;
   topic: string;
@@ -135,13 +185,40 @@ export interface PupilProgress {
   actionRecommendation: string;
 }
 
+export interface AssessmentResult {
+  id: string;
+  pupilId: string;
+  parentId?: string;
+  lessonId: string;
+  subject: SubjectName;
+  topic: string;
+  score: number;
+  correctCount: number;
+  totalQuestions: number;
+  masteryStatus: MasteryStatus;
+  timeSpentSeconds: number;
+  answers: {
+    questionId: string;
+    selectedOptionId: string;
+    isCorrect: boolean;
+    timeTakenSeconds: number;
+  }[];
+  diagnosticBreakdown?: {
+    conceptMastery: number; // %
+    speedAccuracyRatio: number;
+    recommendedRemediationTopic?: string;
+  };
+  completedAt: string;
+}
+
 export interface User {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   role: UserRole;
   currentPupilId?: string;
+  parentProfile?: ParentProfile;
 }
 
 export interface CurriculumTopicSummary {
@@ -149,6 +226,7 @@ export interface CurriculumTopicSummary {
   topic: string;
   subject: SubjectName;
   classLevel: ClassLevel;
-  term: number;
+  term: number | string;
   lessonId: string;
+  durationMinutes?: number;
 }

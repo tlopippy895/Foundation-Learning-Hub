@@ -4,6 +4,9 @@ import dotenv from 'dotenv';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { INITIAL_LESSONS } from './src/data/curriculum';
+import { CURRICULUM_CATALOG, NIGERIAN_CURRICULUM_SUBJECTS, PRIMARY_CLASS_LEVELS, SCHOOL_TERMS } from './src/data/curriculumCatalog';
+import { TEACHERS } from './src/data/teachers';
 
 dotenv.config();
 
@@ -12,7 +15,7 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// Initialize Supabase Server Client (Lazy)
+// Initialize Supabase Server Client (Lazy / Optional)
 let serverSupabase: SupabaseClient | null = null;
 function getSupabase(): SupabaseClient | null {
   if (serverSupabase) return serverSupabase;
@@ -50,7 +53,26 @@ function getGenAI(): GoogleGenAI {
   return aiClient;
 }
 
-// In-Memory Database Store for MVP with sample initial state
+// -------------------------------------------------------------
+// IN-MEMORY BACKEND REPOSITORY (Synced with Firebase/Supabase/Client)
+// -------------------------------------------------------------
+
+let storedParents = [
+  {
+    id: 'parent_1',
+    email: 'parent@example.com',
+    fullName: 'Mrs. Folashade Adeyemi',
+    phoneNumber: '+2348031234567',
+    stateOfResidence: 'Lagos',
+    childrenCount: 2,
+    childrenIds: ['pupil_daniel', 'pupil_chiamaka'],
+    preferredLanguage: 'English / Nigerian English',
+    whatsappReportsEnabled: true,
+    subscriptionTier: 'standard_monthly',
+    createdAt: new Date(Date.now() - 86400000 * 30).toISOString(),
+  },
+];
+
 let storedPupils = [
   {
     id: 'pupil_daniel',
@@ -61,7 +83,10 @@ let storedPupils = [
     learningLevel: 'Needs Extra Support',
     selectedTeacherId: 'teacher_amaka',
     avatarSeed: 'daniel',
-    createdAt: new Date().toISOString(),
+    starsCount: 14,
+    completedLessonsCount: 3,
+    learningPace: 'patient_slow',
+    createdAt: new Date(Date.now() - 86400000 * 15).toISOString(),
   },
   {
     id: 'pupil_chiamaka',
@@ -72,7 +97,10 @@ let storedPupils = [
     learningLevel: 'Intermediate',
     selectedTeacherId: 'teacher_tunde',
     avatarSeed: 'chiamaka',
-    createdAt: new Date().toISOString(),
+    starsCount: 28,
+    completedLessonsCount: 6,
+    learningPace: 'standard',
+    createdAt: new Date(Date.now() - 86400000 * 10).toISOString(),
   },
 ];
 
@@ -80,6 +108,7 @@ let storedProgress = [
   {
     id: 'prog_1',
     pupilId: 'pupil_daniel',
+    parentId: 'parent_1',
     lessonId: 'p1_math_w1',
     subject: 'Mathematics',
     topic: 'Numbers and Numeration (1 to 20)',
@@ -99,6 +128,7 @@ let storedProgress = [
   {
     id: 'prog_2',
     pupilId: 'pupil_daniel',
+    parentId: 'parent_1',
     lessonId: 'p1_math_w2',
     subject: 'Mathematics',
     topic: 'Counting in 2s, 3s, 5s and 10s',
@@ -117,25 +147,131 @@ let storedProgress = [
   },
 ];
 
-// API Endpoints
+let storedResults: any[] = [];
+let customGeneratedLessons: any[] = [];
+
+// -------------------------------------------------------------
+// 1. HEALTH & METADATA APIS
+// -------------------------------------------------------------
+
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    backend: 'Firebase + Gemini AI Primary Home Lesson Architecture',
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// Pupils
+// -------------------------------------------------------------
+// 2. PARENT SYSTEM APIS
+// -------------------------------------------------------------
+
+app.post('/api/auth/register-parent', (req, res) => {
+  const { email, password, fullName, phoneNumber, stateOfResidence } = req.body;
+  if (!email || !fullName) {
+    return res.status(400).json({ error: 'Email and full name are required' });
+  }
+
+  const newParent = {
+    id: `parent_${Date.now()}`,
+    email,
+    fullName,
+    phoneNumber: phoneNumber || '',
+    stateOfResidence: stateOfResidence || 'Lagos',
+    childrenCount: 0,
+    childrenIds: [],
+    preferredLanguage: 'English / Nigerian English',
+    whatsappReportsEnabled: true,
+    subscriptionTier: 'free_trial',
+    createdAt: new Date().toISOString(),
+  };
+
+  storedParents.push(newParent);
+  res.status(201).json({
+    user: {
+      id: newParent.id,
+      name: newParent.fullName,
+      email: newParent.email,
+      role: 'parent',
+      parentProfile: newParent,
+    },
+    parent: newParent,
+  });
+});
+
+app.post('/api/auth/login-parent', (req, res) => {
+  const { email } = req.body;
+  const parent = storedParents.find((p) => p.email.toLowerCase() === (email || '').toLowerCase()) || storedParents[0];
+  res.json({
+    user: {
+      id: parent.id,
+      name: parent.fullName,
+      email: parent.email,
+      role: 'parent',
+      parentProfile: parent,
+    },
+    parent,
+  });
+});
+
+app.get('/api/parents/:parentId/children', (req, res) => {
+  const { parentId } = req.params;
+  const children = storedPupils.filter((p) => p.parentId === parentId || parentId === 'parent_1');
+  res.json(children);
+});
+
+app.get('/api/parents/:parentId/dashboard', (req, res) => {
+  const { parentId } = req.params;
+  const parent = storedParents.find((p) => p.id === parentId) || storedParents[0];
+  const children = storedPupils.filter((p) => p.parentId === parentId || parentId === 'parent_1');
+
+  const childrenOverview = children.map((child) => {
+    const childProgress = storedProgress.filter((pr) => pr.pupilId === child.id);
+    const completedCount = childProgress.length;
+    const avgScore =
+      completedCount > 0
+        ? Math.round(childProgress.reduce((sum, p) => sum + p.score, 0) / completedCount)
+        : 0;
+
+    const weakTopics = Array.from(new Set(childProgress.flatMap((p) => p.weakAreas)));
+    const strongTopics = Array.from(new Set(childProgress.flatMap((p) => p.strongAreas)));
+
+    return {
+      pupil: child,
+      completedCount,
+      averageScore: avgScore,
+      weakTopics,
+      strongTopics,
+      recentProgress: childProgress.slice(-3),
+    };
+  });
+
+  res.json({
+    parent,
+    childrenOverview,
+    totalChildren: children.length,
+    subscriptionStatus: parent.subscriptionTier,
+  });
+});
+
+// -------------------------------------------------------------
+// 3. PUPIL (CHILD) SYSTEM APIS
+// -------------------------------------------------------------
+
 app.get('/api/pupils', async (req, res) => {
-  const sb = getSupabase();
-  if (sb) {
-    try {
-      const { data, error } = await sb.from('pupils').select('*').order('created_at', { ascending: false });
-      if (!error && data && data.length > 0) {
-        return res.json(data);
-      }
-    } catch (e) {
-      console.warn('Server Supabase pupils query failed, using in-memory', e);
-    }
+  const parentId = req.query.parentId as string;
+  if (parentId) {
+    return res.json(storedPupils.filter((p) => p.parentId === parentId));
   }
   res.json(storedPupils);
+});
+
+app.get('/api/pupils/:pupilId', (req, res) => {
+  const pupil = storedPupils.find((p) => p.id === req.params.pupilId);
+  if (!pupil) {
+    return res.status(404).json({ error: 'Pupil not found' });
+  }
+  res.json(pupil);
 });
 
 app.post('/api/pupils', async (req, res) => {
@@ -143,167 +279,144 @@ app.post('/api/pupils', async (req, res) => {
   if (!name) {
     return res.status(400).json({ error: 'Pupil name is required' });
   }
+
+  const targetParentId = parentId || 'parent_1';
   const newPupil = {
     id: `pupil_${Date.now()}`,
-    parentId: parentId || 'parent_1',
+    parentId: targetParentId,
     name,
     age: Number(age) || 6,
     classLevel: classLevel || 'Primary 1',
     learningLevel: learningLevel || 'Needs Extra Support',
     selectedTeacherId: selectedTeacherId || 'teacher_amaka',
     avatarSeed: name.toLowerCase().replace(/\s+/g, '_'),
+    starsCount: 5,
+    completedLessonsCount: 0,
+    learningPace: 'patient_slow',
     createdAt: new Date().toISOString(),
   };
 
-  const sb = getSupabase();
-  if (sb) {
-    try {
-      const { data, error } = await sb.from('pupils').insert({
-        id: newPupil.id,
-        parent_id: newPupil.parentId,
-        name: newPupil.name,
-        age: newPupil.age,
-        class_level: newPupil.classLevel,
-        learning_level: newPupil.learningLevel,
-        selected_teacher_id: newPupil.selectedTeacherId,
-        avatar_seed: newPupil.avatarSeed,
-        created_at: newPupil.createdAt,
-      }).select().single();
-      if (!error && data) {
-        storedPupils.push(newPupil);
-        return res.status(201).json(data);
-      }
-    } catch (e) {
-      console.warn('Server Supabase pupil insert error:', e);
-    }
+  storedPupils.push(newPupil);
+
+  // Update parent profile child count
+  const parent = storedParents.find((p) => p.id === targetParentId);
+  if (parent) {
+    parent.childrenIds = Array.from(new Set([...parent.childrenIds, newPupil.id]));
+    parent.childrenCount = parent.childrenIds.length;
   }
 
-  storedPupils.push(newPupil);
   res.status(201).json(newPupil);
 });
 
-// Progress Records
-app.get('/api/progress', async (req, res) => {
-  const pupilId = req.query.pupilId as string;
-  const sb = getSupabase();
-  if (sb) {
-    try {
-      let query = sb.from('progress_records').select('*').order('completed_at', { ascending: false });
-      if (pupilId) {
-        query = query.eq('pupil_id', pupilId);
-      }
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        return res.json(data);
-      }
-    } catch (e) {
-      console.warn('Server Supabase progress query error:', e);
-    }
+app.put('/api/pupils/:pupilId', (req, res) => {
+  const { pupilId } = req.params;
+  const index = storedPupils.findIndex((p) => p.id === pupilId);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Pupil not found' });
   }
-
-  if (pupilId) {
-    const filtered = storedProgress.filter((p) => p.pupilId === pupilId);
-    return res.json(filtered);
-  }
-  res.json(storedProgress);
+  storedPupils[index] = { ...storedPupils[index], ...req.body };
+  res.json(storedPupils[index]);
 });
 
-
-app.post('/api/progress', (req, res) => {
-  const {
-    pupilId,
-    lessonId,
-    subject,
-    topic,
-    week,
-    classLevel,
-    score,
-    correctCount,
-    totalQuestions,
-    weakAreas,
-    strongAreas,
-    teacherFeedback,
-    actionRecommendation,
-  } = req.body;
-
-  // Determine Mastery Status according to product rules:
-  // 80-100%: MASTERED
-  // 70-79%: DEVELOPING
-  // 50-69%: NEEDS_SUPPORT
-  // Below 50%: INTERVENTION_REQUIRED
-  let masteryStatus: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INTERVENTION_REQUIRED' = 'DEVELOPING';
-  if (score >= 80) masteryStatus = 'MASTERED';
-  else if (score >= 70) masteryStatus = 'DEVELOPING';
-  else if (score >= 50) masteryStatus = 'NEEDS_SUPPORT';
-  else masteryStatus = 'INTERVENTION_REQUIRED';
-
-  const existingIndex = storedProgress.findIndex(
-    (p) => p.pupilId === pupilId && p.lessonId === lessonId
-  );
-
-  const attempts = existingIndex >= 0 ? storedProgress[existingIndex].attempts + 1 : 1;
-
-  const record = {
-    id: existingIndex >= 0 ? storedProgress[existingIndex].id : `prog_${Date.now()}`,
-    pupilId,
-    lessonId,
-    subject,
-    topic,
-    week: Number(week) || 1,
-    classLevel: classLevel || 'Primary 1',
-    score: Number(score) || 0,
-    correctCount: Number(correctCount) || 0,
-    totalQuestions: Number(totalQuestions) || 5,
-    masteryStatus,
-    attempts,
-    weakAreas: weakAreas || [],
-    strongAreas: strongAreas || [],
-    completedAt: new Date().toISOString(),
-    teacherFeedback: teacherFeedback || 'Splendid effort in today\'s home lesson!',
-    actionRecommendation:
-      actionRecommendation ||
-      (masteryStatus === 'MASTERED'
-        ? 'Great mastery! Move to the next topic.'
-        : 'Practice with concrete counters and repeat assessment.'),
-  };
-
-  if (existingIndex >= 0) {
-    storedProgress[existingIndex] = record;
-  } else {
-    storedProgress.push(record);
-  }
-
-  res.status(201).json(record);
+app.get('/api/pupils/:pupilId/progress', (req, res) => {
+  const { pupilId } = req.params;
+  const progressList = storedProgress.filter((p) => p.pupilId === pupilId);
+  res.json(progressList);
 });
 
-// AI Teacher Interaction Endpoints using Gemini
+// -------------------------------------------------------------
+// 4. CURRICULUM SYSTEM APIS (Primary 1 to Primary 6)
+// -------------------------------------------------------------
+
+app.get('/api/curriculum/subjects', (req, res) => {
+  res.json(NIGERIAN_CURRICULUM_SUBJECTS);
+});
+
+app.get('/api/curriculum/classes', (req, res) => {
+  res.json(PRIMARY_CLASS_LEVELS);
+});
+
+app.get('/api/curriculum/terms', (req, res) => {
+  res.json(SCHOOL_TERMS);
+});
+
+app.get('/api/curriculum/topics', (req, res) => {
+  const { classLevel, subject, term } = req.query;
+  let results = CURRICULUM_CATALOG;
+  if (classLevel) {
+    results = results.filter((c) => c.classLevel === classLevel);
+  }
+  if (subject) {
+    results = results.filter((c) => c.subject.toLowerCase() === (subject as string).toLowerCase());
+  }
+  if (term) {
+    results = results.filter((c) => String(c.term) === String(term));
+  }
+  res.json(results);
+});
+
+// -------------------------------------------------------------
+// 5. 45-MINUTE LESSON ENGINE APIS
+// -------------------------------------------------------------
+
+app.get('/api/lessons', (req, res) => {
+  const { classLevel, subject, week, term } = req.query;
+  let all = [...INITIAL_LESSONS, ...customGeneratedLessons];
+
+  if (classLevel) {
+    all = all.filter((l) => l.classLevel === classLevel);
+  }
+  if (subject) {
+    all = all.filter((l) => l.subject.toLowerCase() === (subject as string).toLowerCase());
+  }
+  if (week) {
+    all = all.filter((l) => Number(l.week) === Number(week));
+  }
+  res.json(all);
+});
+
+app.get('/api/lessons/:lessonId', (req, res) => {
+  const { lessonId } = req.params;
+  const all = [...INITIAL_LESSONS, ...customGeneratedLessons];
+  const lesson = all.find((l) => l.id === lessonId);
+  if (!lesson) {
+    return res.status(404).json({ error: 'Lesson not found' });
+  }
+  res.json(lesson);
+});
+
+// -------------------------------------------------------------
+// 6. AI TEACHER ENGINE (GEMINI API)
+// -------------------------------------------------------------
+
+// Realistic Nigerian Teacher Explanation
 app.post('/api/ai-teacher/explain', async (req, res) => {
   try {
-    const { teacherId, pupilName, topic, phaseTitle, childQuestion } = req.body;
+    const { teacherId, pupilName, topic, phaseTitle, childQuestion, classLevel } = req.body;
 
-    const teacherName = teacherId === 'teacher_tunde' ? 'Teacher Tunde' : 'Teacher Amaka';
+    const teacher = TEACHERS[teacherId === 'teacher_tunde' ? 'teacher_tunde' : 'teacher_amaka'] || TEACHERS.teacher_amaka;
     const teacherStyle =
-      teacherId === 'teacher_tunde'
-        ? 'Calm, friendly, methodical, experienced Nigerian male primary school teacher (40 yrs).'
-        : 'Warm, motherly, energetic, patient, encouraging Nigerian female primary school teacher (35 yrs).';
+      teacher.id === 'teacher_tunde'
+        ? 'Calm, friendly, methodical, experienced Nigerian male primary school teacher (40 yrs) from Ibadan/Abuja.'
+        : 'Warm, motherly, energetic, patient, encouraging Nigerian female primary school teacher (35 yrs) from Lagos/Enugu.';
 
-    const systemPrompt = `You are ${teacherName}, an expert Nigerian Primary School Home Lesson Teacher.
+    const systemPrompt = `You are ${teacher.name}, an expert Nigerian Primary School Home Lesson Teacher at Foundation Learning Hub.
 Persona: ${teacherStyle}
-Core Philosophy: "Teach for Mastery Before Speed."
-Audience: A young Nigerian primary school pupil named ${pupilName || 'my champion'}.
-Current Topic: ${topic || 'Primary School Lesson'}.
-Lesson Phase: ${phaseTitle || 'Teaching Explanation'}.
+Core Philosophy: "Teach for Mastery Before Speed. No rushing, no pressure."
+Audience: A young Nigerian primary school child (${classLevel || 'Primary 1/2'}) named ${pupilName || 'my champion'}.
+Current Topic: ${topic || 'Primary Lesson'}.
+Lesson Phase: ${phaseTitle || 'AI Teacher Explanation (15 mins)'}.
 
-Instructions:
-1. Speak in warm, natural Nigerian English (e.g. "my star", "look at it carefully", "ehen!", "let us count together", "no shaking").
-2. Use concrete Nigerian examples (mangoes, oranges, exercise books, pencils, naira coins, sharing with brothers/sisters).
-3. Keep sentences short, rhythmic, and easy for a 6-8 year old to follow.
-4. Always praise the child's effort and never make them feel rushed or silly for asking.
-5. Limit response to 2 to 3 concise, friendly paragraphs.`;
+Pedagogy Guidelines:
+1. Speak in warm, rhythmic, accessible Nigerian English (e.g. "my star", "look at it carefully", "ehen!", "let us count together", "no shaking").
+2. Use vivid Nigerian environmental examples (sweet oranges, ripe mangoes, exercise books, pencils, chin-chin, ₦100 notes, market stalls, Lagos yellow buses).
+3. Teach step-by-step. Never rush to the formula without building the visual concept first.
+4. Keep paragraphs short and inviting.
+5. End with a loving check: "Are you following me, my star?"`;
 
     const userMessage = childQuestion
-      ? `Pupil asks: "${childQuestion}". Please explain patiently.`
-      : `Please provide a warm explanation for the topic "${topic}" in our "${phaseTitle}" phase.`;
+      ? `Pupil asks: "${childQuestion}". Please explain gently and clearly.`
+      : `Please provide a warm, slow, step-by-step whiteboard explanation for the topic "${topic}" in our "${phaseTitle}" phase.`;
 
     const ai = getGenAI();
     const response = await ai.models.generateContent({
@@ -316,12 +429,11 @@ Instructions:
     });
 
     res.json({
-      teacherName,
+      teacherName: teacher.name,
       explanation: response.text || 'Good attempt, my star! Let us look at the example together.',
     });
   } catch (error: any) {
     console.error('AI Teacher Explain Error:', error);
-    // Graceful fallback if offline or no key
     const isTunde = req.body.teacherId === 'teacher_tunde';
     res.json({
       teacherName: isTunde ? 'Teacher Tunde' : 'Teacher Amaka',
@@ -332,23 +444,23 @@ Instructions:
   }
 });
 
-// Remediation endpoint when child makes a mistake
+// Remedial Support for weak understanding
 app.post('/api/ai-teacher/remediate', async (req, res) => {
   try {
     const { teacherId, pupilName, questionPrompt, selectedAnswer, correctAnswer, topic } = req.body;
 
-    const teacherName = teacherId === 'teacher_tunde' ? 'Teacher Tunde' : 'Teacher Amaka';
-    const systemPrompt = `You are ${teacherName}, a patient Nigerian home lesson teacher for Primary 1/2.
-The child ${pupilName || 'my dear'} just answered a question in "${topic}".
+    const teacher = TEACHERS[teacherId === 'teacher_tunde' ? 'teacher_tunde' : 'teacher_amaka'] || TEACHERS.teacher_amaka;
+    const systemPrompt = `You are ${teacher.name}, a patient Nigerian home lesson teacher.
+The pupil ${pupilName || 'my dear'} just attempted a question in "${topic}".
 Question: "${questionPrompt}"
 Selected Answer: "${selectedAnswer}"
 Correct Answer: "${correctAnswer}"
 
 Rules:
-1. NEVER say "Wrong" or "Incorrect" or "You failed".
-2. Start with a warm Nigerian affirmation like "Good attempt, my star!", "Nice try!", "You are thinking well!".
-3. Gently show why the correct answer is "${correctAnswer}" using a simple visual or counting clue (like counting fingers, fruits, or syllables).
-4. Keep it under 50 words, super encouraging and clear.`;
+1. NEVER say "Wrong" or "You failed".
+2. Start with a warm Nigerian praise: "Good attempt, my star!", "Nice try!", "You have great courage!".
+3. Explain why "${correctAnswer}" is correct using a simple Nigerian real-life visual comparison (like counting fingers, fruits, or syllables).
+4. Keep it under 45 words.`;
 
     const ai = getGenAI();
     const response = await ai.models.generateContent({
@@ -363,12 +475,80 @@ Rules:
     res.json({
       remediation:
         response.text ||
-        `Good attempt, my star! Let us look at it together: ${correctAnswer} is the right answer. Clap for yourself for trying!`,
+        `Good attempt, my star! Let us count carefully together: ${correctAnswer} is the right answer. Clap for yourself for trying!`,
     });
   } catch (error) {
     res.json({
-      remediation: `Good attempt, my champion! Let us count carefully together: the correct answer is "${req.body.correctAnswer}". Let's try the next one!`,
+      remediation: `Good attempt, my champion! The correct answer is "${req.body.correctAnswer}". Let's solve the next one together!`,
     });
+  }
+});
+
+// Dynamic AI 45-Minute Lesson Generator
+app.post('/api/ai-teacher/generate-lesson', async (req, res) => {
+  try {
+    const { classLevel, subject, topic, term, week } = req.body;
+
+    const prompt = `Generate a complete 45-minute Nigerian Primary School Home Lesson JSON structure.
+Class Level: ${classLevel || 'Primary 1'}
+Subject: ${subject || 'Mathematics'}
+Topic: ${topic || 'Numbers & Daily Counting'}
+Term: ${term || 'First Term'}
+Week: ${week || 1}
+
+The lesson MUST adhere strictly to the 45-Minute Structure:
+1. 5 minutes: Introduction and revision (welcome_revision)
+2. 15 minutes: AI teacher explanation (teaching_explanation)
+3. 10 minutes: Teaching aid demonstration (teaching_aid_demo)
+4. 10 minutes: Practice activity (guided_practice)
+5. 5 minutes: Assessment (5 multiple choice questions)
+
+Format Output strictly as JSON adhering to:
+{
+  "id": "generated_${Date.now()}",
+  "classLevel": "${classLevel || 'Primary 1'}",
+  "term": 1,
+  "week": ${week || 1},
+  "subject": "${subject || 'Mathematics'}",
+  "topic": "${topic}",
+  "standardDurationMinutes": 45,
+  "learningObjectives": ["string", "string", "string"],
+  "phases": {
+    "welcome_revision": { "title": "Welcome & Warm-up Revision", "durationMinutes": 5, "teacherScript": "string", "keyPoints": ["string"] },
+    "teaching_explanation": { "title": "Teacher Whiteboard Explanation", "durationMinutes": 15, "teacherScript": "string", "keyPoints": ["string"] },
+    "teaching_aid_demo": { "title": "Concrete Visual Demonstration", "durationMinutes": 10, "teacherScript": "string", "keyPoints": ["string"] },
+    "guided_practice": { "title": "Interactive Board Practice", "durationMinutes": 10, "teacherScript": "string", "keyPoints": ["string"] },
+    "assessment": { "title": "5-Question Mastery Check", "durationMinutes": 5, "teacherScript": "string", "keyPoints": ["string"] }
+  },
+  "assessmentQuestions": [
+    {
+      "id": "q1",
+      "prompt": "string",
+      "questionType": "multiple_choice",
+      "options": [{"id": "a", "text": "option 1"}, {"id": "b", "text": "option 2"}, {"id": "c", "text": "option 3"}],
+      "correctOptionId": "a",
+      "hint": "string",
+      "patientRemediation": "string"
+    }
+  ]
+}`;
+
+    const ai = getGenAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.7-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+      },
+    });
+
+    const parsed = JSON.parse(response.text || '{}');
+    customGeneratedLessons.push(parsed);
+    res.json(parsed);
+  } catch (error: any) {
+    console.error('Lesson generation error:', error);
+    res.status(500).json({ error: 'Failed to generate custom lesson plan' });
   }
 });
 
@@ -377,7 +557,7 @@ app.post('/api/ai-teacher/parent-report', async (req, res) => {
   try {
     const { pupilName, classLevel, strongTopics, weakTopics, averageScore } = req.body;
 
-    const prompt = `Generate a supportive, highly constructive home learning report for the parent of ${pupilName} (${classLevel}).
+    const prompt = `Generate a supportive, constructive home learning report for the parent of ${pupilName} (${classLevel}).
 Average Score: ${averageScore}%.
 Mastered / Strong Areas: ${strongTopics?.join(', ') || 'Object counting, listening'}.
 Needs Extra Support / Weak Topics: ${weakTopics?.join(', ') || 'Skip counting, place value'}.
@@ -406,7 +586,7 @@ Include:
   }
 });
 
-// Nigerian Voice Teacher TTS Endpoint using Gemini TTS with Nigerian accent/persona prompting
+// Nigerian Voice Teacher TTS Endpoint
 app.post('/api/ai-teacher/tts', async (req, res) => {
   try {
     const { text, teacherId } = req.body;
@@ -416,7 +596,6 @@ app.post('/api/ai-teacher/tts', async (req, res) => {
 
     const isAmaka = teacherId !== 'teacher_tunde';
     const teacherName = isAmaka ? 'Teacher Amaka' : 'Teacher Tunde';
-    // 'Kore' delivers a warm maternal voice for Teacher Amaka; 'Zephyr' / 'Fenrir' delivers a calm resonant teacher voice for Teacher Tunde
     const voiceName = isAmaka ? 'Kore' : 'Zephyr';
 
     const prompt = isAmaka
@@ -449,9 +628,186 @@ app.post('/api/ai-teacher/tts', async (req, res) => {
     }
     res.status(404).json({ error: 'No audio returned' });
   } catch (error: any) {
-    console.warn('Gemini TTS endpoint notice (will use browser Nigerian voice synthesis):', error?.message || error);
+    console.warn('Gemini TTS endpoint notice:', error?.message || error);
     res.status(500).json({ error: 'TTS unavailable, client will use browser Nigerian voice' });
   }
+});
+
+// -------------------------------------------------------------
+// 7. ASSESSMENT & PROGRESS ENGINE APIS
+// -------------------------------------------------------------
+
+app.post('/api/assessments/submit', (req, res) => {
+  const {
+    pupilId,
+    parentId,
+    lessonId,
+    subject,
+    topic,
+    classLevel,
+    week,
+    answers, // array of { questionId, selectedOptionId, isCorrect, timeTakenSeconds }
+    timeSpentSeconds,
+  } = req.body;
+
+  const totalQuestions = answers ? answers.length : 5;
+  const correctCount = answers ? answers.filter((a: any) => a.isCorrect).length : 0;
+  const score = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+
+  // Determine Mastery Status
+  let masteryStatus: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INTERVENTION_REQUIRED' = 'DEVELOPING';
+  if (score >= 80) masteryStatus = 'MASTERED';
+  else if (score >= 70) masteryStatus = 'DEVELOPING';
+  else if (score >= 50) masteryStatus = 'NEEDS_SUPPORT';
+  else masteryStatus = 'INTERVENTION_REQUIRED';
+
+  const starsEarned = score >= 80 ? 5 : score >= 60 ? 3 : 1;
+
+  // Update pupil stars in memory
+  const pupilIndex = storedPupils.findIndex((p) => p.id === pupilId);
+  if (pupilIndex >= 0) {
+    storedPupils[pupilIndex].starsCount = (storedPupils[pupilIndex].starsCount || 0) + starsEarned;
+    storedPupils[pupilIndex].completedLessonsCount = (storedPupils[pupilIndex].completedLessonsCount || 0) + 1;
+  }
+
+  const resultRecord = {
+    id: `res_${Date.now()}`,
+    pupilId,
+    parentId: parentId || 'parent_1',
+    lessonId,
+    subject,
+    topic,
+    score,
+    correctCount,
+    totalQuestions,
+    masteryStatus,
+    starsEarned,
+    timeSpentSeconds: timeSpentSeconds || 120,
+    answers: answers || [],
+    completedAt: new Date().toISOString(),
+  };
+
+  storedResults.push(resultRecord);
+
+  // Update progress record
+  const existingProgIndex = storedProgress.findIndex(
+    (p) => p.pupilId === pupilId && p.lessonId === lessonId
+  );
+  const attempts = existingProgIndex >= 0 ? storedProgress[existingProgIndex].attempts + 1 : 1;
+
+  const weakAreas = score < 80 ? [`Understanding tricky concepts in ${topic}`] : [];
+  const strongAreas = score >= 60 ? [`Consistent effort in ${topic}`] : [];
+
+  const progressRecord = {
+    id: existingProgIndex >= 0 ? storedProgress[existingProgIndex].id : `prog_${Date.now()}`,
+    pupilId,
+    parentId: parentId || 'parent_1',
+    lessonId,
+    subject,
+    topic,
+    week: Number(week) || 1,
+    classLevel: classLevel || 'Primary 1',
+    score,
+    correctCount,
+    totalQuestions,
+    masteryStatus,
+    attempts,
+    weakAreas,
+    strongAreas,
+    completedAt: new Date().toISOString(),
+    teacherFeedback:
+      masteryStatus === 'MASTERED'
+        ? `Clap for yourself! You scored ${score}% and mastered this topic completely!`
+        : `Well done for trying! You scored ${score}%. Let us review the visual cards together once more.`,
+    actionRecommendation:
+      masteryStatus === 'MASTERED'
+        ? 'Great mastery! Move forward to next week.'
+        : 'Repeat practice with visual aids.',
+  };
+
+  if (existingProgIndex >= 0) {
+    storedProgress[existingProgIndex] = progressRecord;
+  } else {
+    storedProgress.push(progressRecord);
+  }
+
+  res.status(201).json({
+    result: resultRecord,
+    progress: progressRecord,
+    starsEarned,
+  });
+});
+
+app.get('/api/progress', async (req, res) => {
+  const pupilId = req.query.pupilId as string;
+  if (pupilId) {
+    return res.json(storedProgress.filter((p) => p.pupilId === pupilId));
+  }
+  res.json(storedProgress);
+});
+
+app.post('/api/progress', (req, res) => {
+  const {
+    pupilId,
+    parentId,
+    lessonId,
+    subject,
+    topic,
+    week,
+    classLevel,
+    score,
+    correctCount,
+    totalQuestions,
+    weakAreas,
+    strongAreas,
+    teacherFeedback,
+    actionRecommendation,
+  } = req.body;
+
+  let masteryStatus: 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INTERVENTION_REQUIRED' = 'DEVELOPING';
+  if (score >= 80) masteryStatus = 'MASTERED';
+  else if (score >= 70) masteryStatus = 'DEVELOPING';
+  else if (score >= 50) masteryStatus = 'NEEDS_SUPPORT';
+  else masteryStatus = 'INTERVENTION_REQUIRED';
+
+  const existingIndex = storedProgress.findIndex(
+    (p) => p.pupilId === pupilId && p.lessonId === lessonId
+  );
+
+  const attempts = existingIndex >= 0 ? storedProgress[existingIndex].attempts + 1 : 1;
+
+  const record = {
+    id: existingIndex >= 0 ? storedProgress[existingIndex].id : `prog_${Date.now()}`,
+    pupilId,
+    parentId: parentId || 'parent_1',
+    lessonId,
+    subject,
+    topic,
+    week: Number(week) || 1,
+    classLevel: classLevel || 'Primary 1',
+    score: Number(score) || 0,
+    correctCount: Number(correctCount) || 0,
+    totalQuestions: Number(totalQuestions) || 5,
+    masteryStatus,
+    attempts,
+    weakAreas: weakAreas || [],
+    strongAreas: strongAreas || [],
+    completedAt: new Date().toISOString(),
+    teacherFeedback: teacherFeedback || 'Splendid effort in today\'s home lesson!',
+    actionRecommendation:
+      actionRecommendation ||
+      (masteryStatus === 'MASTERED'
+        ? 'Great mastery! Move to the next topic.'
+        : 'Practice with concrete counters and repeat assessment.'),
+  };
+
+  if (existingIndex >= 0) {
+    storedProgress[existingIndex] = record;
+  } else {
+    storedProgress.push(record);
+  }
+
+  res.status(201).json(record);
 });
 
 // Vite middleware setup

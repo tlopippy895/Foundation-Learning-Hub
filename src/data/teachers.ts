@@ -1,8 +1,4 @@
 import { TeacherProfile } from '../types';
-import teacherAmakaAvatar from '../assets/images/teacher_amaka_avatar_1786881990192.jpg';
-import teacherTundeAvatar from '../assets/images/teacher_tunde_avatar_1786882002576.jpg';
-import teacherAmakaStanding from '../assets/images/teacher_amaka_standing_1786890092484.jpg';
-import teacherTundeStanding from '../assets/images/teacher_tunde_standing_1786890109883.jpg';
 
 export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile> = {
   teacher_amaka: {
@@ -12,8 +8,8 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'female',
     ageAppearance: 35,
     personality: 'Warm, Motherly, Energetic, Patient, and deeply encouraging',
-    avatarUrl: teacherAmakaAvatar,
-    standingAvatarUrl: teacherAmakaStanding,
+    avatarUrl: '/images/teacher_amaka_avatar_1786881990192.jpg',
+    standingAvatarUrl: '/images/teacher_amaka_standing_1786890092484.jpg',
     avatarBg: 'from-amber-400 to-orange-500',
     accentColor: '#d97706',
     tagline: 'Step by step, my star! Every child is a champion when we take our time.',
@@ -46,8 +42,8 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'male',
     ageAppearance: 40,
     personality: 'Calm, Friendly, Methodical, Humorous, and reassuring',
-    avatarUrl: teacherTundeAvatar,
-    standingAvatarUrl: teacherTundeStanding,
+    avatarUrl: '/images/teacher_tunde_avatar_1786882002576.jpg',
+    standingAvatarUrl: '/images/teacher_tunde_standing_1786890109883.jpg',
     avatarBg: 'from-emerald-500 to-teal-600',
     accentColor: '#059669',
     tagline: 'Slow and steady wins the race. Mastery comes from understanding, not rushing.',
