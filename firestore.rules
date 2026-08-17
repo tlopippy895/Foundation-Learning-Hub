@@ -7,93 +7,139 @@ service cloud.firestore {
       return request.auth != null;
     }
     
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    function isParentOfPupil(pupilData) {
+    function isAdmin() {
       return isAuthenticated() && (
-        request.auth.uid == pupilData.parentId ||
-        request.auth.uid == resource.data.parentId
+        request.auth.token.role == 'admin' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'admin')
+      );
+    }
+    
+    function isTeacher() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'teacher' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'teacher')
       );
     }
 
-    // Users Collection
+    // 1. Users Collection
     match /users/{userId} {
-      allow read: if isAuthenticated() && (request.auth.uid == userId || request.auth.token.role == 'admin');
-      allow write: if isAuthenticated() && (request.auth.uid == userId || request.auth.token.role == 'admin');
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update, delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
     }
 
-    // Parents Collection
+    // 2. Parents Collection
     match /parents/{parentId} {
-      allow read: if isAuthenticated() && (request.auth.uid == parentId || request.auth.token.role == 'admin');
-      allow write: if isAuthenticated() && (request.auth.uid == parentId || request.auth.token.role == 'admin');
+      allow read: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
+      allow update, delete: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
     }
 
-    // Pupils Collection
+    // 3. Pupils Collection: Parents can only view/manage their own children; teachers can view assigned pupils; admins full access
     match /pupils/{pupilId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && request.resource.data.parentId == request.auth.uid;
-      allow update, delete: if isAuthenticated() && (
+      allow read: if isAuthenticated() && (
         resource.data.parentId == request.auth.uid ||
-        request.auth.token.role == 'admin'
+        resource.data.assignedTeacherId == request.auth.uid ||
+        resource.data.selectedTeacherId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        request.resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.assignedTeacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
       );
     }
 
-    // Subjects, Curriculum, Lessons, LessonSegments, TeachingAids, Questions, AITeachers
-    // Open for read to all pupils and parents; write restricted to admins
+    // 4. Subjects, Curriculum, Lessons, LessonSegments, TeachingAids, Questions, AI Teachers
+    // Read: All authenticated & public users for home lessons
+    // Write: Admin only
     match /subjects/{subjectId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /curriculum/{curriculumId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /lessons/{lessonId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /lessonSegments/{segmentId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /teachingAids/{aidId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /questions/{questionId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
     match /aiTeachers/{teacherId} {
       allow read: if true;
-      allow write: if isAuthenticated() && request.auth.token.role == 'admin';
+      allow write: if isAdmin();
     }
 
-    // Results & Assessment Submissions
+    // 5. Results & Assessment Submissions
     match /results/{resultId} {
-      allow read: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.pupilId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
     }
 
-    // Progress Records
+    // 6. Progress Records
     match /progress/{progressId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.pupilId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
     }
 
-    // Subscriptions
+    // 7. Subscriptions Collection
     match /subscriptions/{subId} {
-      allow read: if isAuthenticated() && (resource.data.parentId == request.auth.uid || request.auth.token.role == 'admin');
-      allow write: if isAuthenticated() && (request.auth.token.role == 'admin' || request.resource.data.parentId == request.auth.uid);
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow write: if isAdmin() || (
+        isAuthenticated() && request.resource.data.parentId == request.auth.uid
+      );
     }
   }
 }
