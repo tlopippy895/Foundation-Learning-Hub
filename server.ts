@@ -400,7 +400,7 @@ app.post('/api/ai-teacher/explain', async (req, res) => {
         ? 'Calm, friendly, methodical, experienced Nigerian male primary school teacher (40 yrs) from Ibadan/Abuja.'
         : 'Warm, motherly, energetic, patient, encouraging Nigerian female primary school teacher (35 yrs) from Lagos/Enugu.';
 
-    const systemPrompt = `You are ${teacher.name}, an expert Nigerian Primary School Home Lesson Teacher at Foundation Learning Hub.
+    const systemPrompt = `You are ${teacher.name}, an expert Nigerian Primary School Home Lesson Teacher at Brightly Home Lesson.
 Persona: ${teacherStyle}
 Core Philosophy: "Teach for Mastery Before Speed. No rushing, no pressure."
 Audience: A young Nigerian primary school child (${classLevel || 'Primary 1/2'}) named ${pupilName || 'my champion'}.
@@ -574,7 +574,7 @@ Include:
       contents: prompt,
       config: {
         systemInstruction:
-          'You are the Chief Academic Director at Foundation Learning Hub Nigeria. Write warm, professional, actionable pedagogical advice for Nigerian parents.',
+          'You are the Chief Academic Director at Brightly Home Lesson Nigeria. Write warm, professional, actionable pedagogical advice for Nigerian parents.',
       },
     });
 
@@ -586,26 +586,55 @@ Include:
   }
 });
 
-// Nigerian Voice Teacher TTS Endpoint
+// Nigerian Voice & Phonics Voice Teacher TTS Endpoint
 app.post('/api/ai-teacher/tts', async (req, res) => {
   try {
-    const { text, teacherId } = req.body;
+    const { text, teacherId, voicePattern } = req.body;
     if (!text || typeof text !== 'string') {
       return res.status(400).json({ error: 'Text prompt is required' });
     }
 
-    const isAmaka = teacherId !== 'teacher_tunde';
-    const teacherName = isAmaka ? 'Teacher Amaka' : 'Teacher Tunde';
-    const voiceName = isAmaka ? 'Kore' : 'Zephyr';
+    const tId = teacherId || 'teacher_funmi';
+    const isPhonics = voicePattern === 'phonics';
+    let teacherName = 'Teacher Funmi';
+    let voiceName = 'Kore';
+    let promptInstruction = '';
 
-    const prompt = isAmaka
-      ? `Speak cheerfully with a warm, melodic Nigerian primary school teacher accent (Teacher Amaka): ${text}`
-      : `Speak clearly with a calm, friendly Nigerian male primary school educator accent (Teacher Tunde): ${text}`;
+    if (isPhonics) {
+      if (tId === 'teacher_tunde') {
+        teacherName = 'Teacher Tunde (Phonics)';
+        voiceName = 'Charon'; // Crisp, articulate male phonics instructor
+        promptInstruction = `Speak as a master Primary Literacy and Phonics Coach. Deliver pure isolated phonetic sounds, crystal-clear British English phonics diction, sharp letter sound articulation, and gentle patient pacing: "${text}"`;
+      } else if (tId === 'teacher_amaka') {
+        teacherName = 'Teacher Amaka (Phonics)';
+        voiceName = 'Aoede'; // Bright, crisp female phonics specialist
+        promptInstruction = `Speak as an enthusiastic Primary Phonics Specialist. Pronounce each phoneme, vowel, and consonant blend with crystal-clear Received Pronunciation (RP) phonics precision, crisp syllable isolation, and joyful encouraging clarity: "${text}"`;
+      } else {
+        teacherName = 'Teacher Funmi (Phonics)';
+        voiceName = 'Aoede'; // Master female literacy lead
+        promptInstruction = `Speak as a premier Primary School Phonics and Early Reading Instructor. Pronounce every phoneme, vowel, and consonant sound with crystal-clear Received Pronunciation (RP) phonics precision, crisp syllable isolation, and patient maternal cadence: "${text}"`;
+      }
+    } else {
+      // Real Nigerian Voice Pattern
+      if (tId === 'teacher_tunde') {
+        teacherName = 'Teacher Tunde';
+        voiceName = 'Zephyr'; // Calm, reassuring male baritone
+        promptInstruction = `Speak with a friendly, patient, and methodical Nigerian male primary school teacher accent (Teacher Tunde). Use clear African English articulation, calm educational cadence, and reassuring educator warmth: "${text}"`;
+      } else if (tId === 'teacher_amaka') {
+        teacherName = 'Teacher Amaka';
+        voiceName = 'Puck'; // Cheerful, energetic female voice
+        promptInstruction = `Speak with a cheerful, melodic, and highly encouraging Nigerian female primary school teacher accent (Teacher Amaka). Use warm African English inflection, vibrant maternal warmth, and clear syllable pronunciation: "${text}"`;
+      } else {
+        teacherName = 'Teacher Funmi';
+        voiceName = 'Kore'; // Warm, maternal lead educator
+        promptInstruction = `Speak with a warm, maternal, crystal-clear Nigerian female primary school lead teacher accent (Teacher Funmi). Speak gently with steady cadence, patient encouraging inflection, and authentic Nigerian classroom warmth: "${text}"`;
+      }
+    }
 
     const ai = getGenAI();
     const response = await ai.models.generateContent({
       model: 'gemini-3.1-flash-tts-preview',
-      contents: [{ parts: [{ text: prompt }] }],
+      contents: [{ parts: [{ text: promptInstruction }] }],
       config: {
         responseModalities: [Modality.AUDIO],
         speechConfig: {
@@ -623,13 +652,15 @@ app.post('/api/ai-teacher/tts', async (req, res) => {
         format: 'pcm',
         sampleRate: 24000,
         teacher: teacherName,
-        accent: 'Nigerian English (en-NG)',
+        teacherId: tId,
+        voicePattern: isPhonics ? 'phonics' : 'nigerian',
+        accent: isPhonics ? 'Phonics British RP Standard' : 'Nigerian English (en-NG)',
       });
     }
     res.status(404).json({ error: 'No audio returned' });
   } catch (error: any) {
     console.warn('Gemini TTS endpoint notice:', error?.message || error);
-    res.status(500).json({ error: 'TTS unavailable, client will use browser Nigerian voice' });
+    res.status(500).json({ error: 'TTS fallback to client speech engine' });
   }
 });
 
@@ -827,7 +858,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Foundation Learning Hub Home Lesson Server running on http://localhost:${PORT}`);
+    console.log(`Brightly Home Lesson Server running on http://localhost:${PORT}`);
   });
 }
 

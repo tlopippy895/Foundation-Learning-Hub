@@ -1,10 +1,10 @@
 import React from 'react';
 import { Volume2, VolumeX, Sparkles, Heart } from 'lucide-react';
-import { TeacherProfile } from '../../types';
+import { TeacherId, TeacherProfile } from '../../types';
 import { TEACHERS } from '../../data/teachers';
 
 interface TeacherAvatarProps {
-  teacherId: 'teacher_amaka' | 'teacher_tunde';
+  teacherId: TeacherId;
   isSpeaking?: boolean;
   onSpeakAgain?: () => void;
   speechText?: string;
@@ -20,7 +20,7 @@ export const TeacherAvatar: React.FC<TeacherAvatarProps> = ({
   size = 'md',
   showSpeechBubble = true,
 }) => {
-  const teacher: TeacherProfile = TEACHERS[teacherId] || TEACHERS.teacher_amaka;
+  const teacher: TeacherProfile = TEACHERS[teacherId] || TEACHERS.teacher_funmi;
 
   const sizeClasses = {
     sm: 'w-12 h-12',

@@ -1,26 +1,37 @@
 import React, { useState, useEffect } from 'react';
-import { UserRole, Pupil, Lesson, PupilProgress, LessonPhase } from './types';
-import { fetchPupils, fetchLessons, fetchPupilProgress, recordLessonProgress } from './services/api';
+import { UserRole, Pupil, Lesson, PupilProgress, LessonPhase, TeacherId, ParentProfile, VoicePattern } from './types';
+import { fetchPupils, fetchLessons, fetchPupilProgress, recordLessonProgress, updatePupilTeacher, updatePupilVoicePattern } from './services/api';
 import { speechService } from './services/speech';
 import { Navbar } from './components/common/Navbar';
+import { LandingPage } from './components/landing/LandingPage';
+import { ParentAuth } from './components/auth/ParentAuth';
 import { ChildHome } from './components/child/ChildHome';
 import { LessonPlayer } from './components/child/LessonPlayer';
 import { PupilProgressView } from './components/child/PupilProgressView';
+import { SubjectLessonBrowser } from './components/child/SubjectLessonBrowser';
 import { ParentDashboard } from './components/parent/ParentDashboard';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import { SubscriptionModal } from './components/payment/SubscriptionModal';
 import { TEACHERS } from './data/teachers';
 
+type ExtendedViewRole = UserRole | 'landing' | 'parent_auth';
+
 export default function App() {
-  const [currentRole, setCurrentRole] = useState<UserRole>('pupil');
+  const [currentRole, setCurrentRole] = useState<ExtendedViewRole>('landing');
   const [pupils, setPupils] = useState<Pupil[]>([]);
   const [activePupil, setActivePupil] = useState<Pupil | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [progress, setProgress] = useState<PupilProgress[]>([]);
+  const [parentProfile, setParentProfile] = useState<ParentProfile | null>(null);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
 
   // Child view navigation state
-  const [childView, setChildView] = useState<'home' | 'lesson_player' | 'progress_view'>('home');
+  const [childView, setChildView] = useState<'home' | 'lesson_player' | 'progress_view' | 'curriculum_browser'>('home');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [lessonInitialPhase, setLessonInitialPhase] = useState<LessonPhase>('welcome_revision');
+
+  // Subscription modal state
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
 
   // Audio mute state
   const [isMuted, setIsMuted] = useState<boolean>(false);
@@ -65,7 +76,7 @@ export default function App() {
     });
   };
 
-  const handleUpdatePupilTeacher = (teacherId: 'teacher_amaka' | 'teacher_tunde') => {
+  const handleUpdatePupilTeacher = (teacherId: TeacherId) => {
     if (!activePupil) return;
     const updatedPupil: Pupil = {
       ...activePupil,
@@ -73,6 +84,18 @@ export default function App() {
     };
     setActivePupil(updatedPupil);
     setPupils((prev) => prev.map((p) => (p.id === updatedPupil.id ? updatedPupil : p)));
+    updatePupilTeacher(activePupil.id, teacherId);
+  };
+
+  const handleUpdatePupilVoicePattern = (voicePattern: VoicePattern) => {
+    if (!activePupil) return;
+    const updatedPupil: Pupil = {
+      ...activePupil,
+      voicePattern,
+    };
+    setActivePupil(updatedPupil);
+    setPupils((prev) => prev.map((p) => (p.id === updatedPupil.id ? updatedPupil : p)));
+    updatePupilVoicePattern(activePupil.id, voicePattern);
   };
 
   const handlePupilAdded = (newPupil: Pupil) => {
@@ -80,8 +103,21 @@ export default function App() {
     setActivePupil(newPupil);
   };
 
+  const handleParentAuthSuccess = (profile: ParentProfile, newPupil?: Pupil) => {
+    setParentProfile(profile);
+    if (newPupil) {
+      handlePupilAdded(newPupil);
+    }
+    setCurrentRole('parent');
+  };
+
+  const handleOpenAuth = (mode: 'login' | 'register') => {
+    setAuthInitialMode(mode);
+    setCurrentRole('parent_auth');
+  };
+
   return (
-    <div className="min-h-screen bg-[#FDFCF0] flex flex-col font-sans text-[#2D3748] antialiased selection:bg-amber-200">
+    <div className="min-h-screen bg-[#E3F2FD] flex flex-col font-sans text-[#2D3748] antialiased selection:bg-amber-200">
       {/* Top Navbar with Philosophy ribbon, role switcher, and voice controls */}
       <Navbar
         currentRole={currentRole}
@@ -96,10 +132,34 @@ export default function App() {
         onSelectPupil={(pupil) => setActivePupil(pupil)}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
+        onOpenPricing={() => setIsSubscriptionModalOpen(true)}
       />
 
       {/* Main View Area based on Role */}
       <main className="flex-1 pb-10">
+        {/* VIEW 0: LANDING PAGE */}
+        {currentRole === 'landing' && (
+          <LandingPage
+            onStartPupilDemo={() => {
+              setCurrentRole('pupil');
+              setChildView('home');
+            }}
+            onOpenParentLogin={() => handleOpenAuth('login')}
+            onOpenParentRegister={() => handleOpenAuth('register')}
+            onOpenAdminHub={() => setCurrentRole('admin')}
+            onOpenPricing={() => setIsSubscriptionModalOpen(true)}
+          />
+        )}
+
+        {/* VIEW 0.5: PARENT AUTH (LOGIN & REGISTRATION) */}
+        {currentRole === 'parent_auth' && (
+          <ParentAuth
+            initialMode={authInitialMode}
+            onSuccess={handleParentAuthSuccess}
+            onBackToLanding={() => setCurrentRole('landing')}
+          />
+        )}
+
         {/* ROLE 1: PUPIL / CHILD INTERACTION MODE */}
         {currentRole === 'pupil' && activePupil && (
           <>
@@ -133,6 +193,16 @@ export default function App() {
                 onRetakeLesson={(lesson) => handleStartLesson(lesson, 'full')}
               />
             )}
+
+            {childView === 'curriculum_browser' && (
+              <SubjectLessonBrowser
+                pupil={activePupil}
+                lessons={lessons}
+                progress={progress}
+                onStartLesson={handleStartLesson}
+                onBackToHome={() => setChildView('home')}
+              />
+            )}
           </>
         )}
 
@@ -143,6 +213,8 @@ export default function App() {
             selectedPupil={activePupil}
             onSelectPupil={(p) => setActivePupil(p)}
             onPupilAdded={handlePupilAdded}
+            onUpdateVoicePattern={handleUpdatePupilVoicePattern}
+            onUpdateTeacher={handleUpdatePupilTeacher}
             progress={progress}
             lessons={lessons}
           />
@@ -158,6 +230,18 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Subscription / Paystack Modal */}
+      <SubscriptionModal
+        isOpen={isSubscriptionModalOpen}
+        onClose={() => setIsSubscriptionModalOpen(false)}
+        parentEmail={parentProfile?.email || 'parent@example.com'}
+        onSubscriptionSuccess={(plan) => {
+          if (parentProfile) {
+            setParentProfile({ ...parentProfile, subscriptionTier: 'family_term' });
+          }
+        }}
+      />
 
       {/* Clean Minimalism Theme Footer */}
       <footer className="h-10 bg-[#EDF2F7] border-t border-[#E2E8F0] px-6 sm:px-10 flex items-center justify-between text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-[0.2em]">

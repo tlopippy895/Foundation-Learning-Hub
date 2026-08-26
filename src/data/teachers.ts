@@ -1,6 +1,40 @@
-import { TeacherProfile } from '../types';
+import { TeacherId, TeacherProfile } from '../types';
 
-export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile> = {
+export const TEACHERS: Record<TeacherId, TeacherProfile> = {
+  teacher_funmi: {
+    id: 'teacher_funmi',
+    name: 'Teacher Funmi',
+    title: 'Lead Primary Educator & NERDC Mastery Specialist',
+    gender: 'female',
+    ageAppearance: 36,
+    personality: 'Warm, Maternal, Crystal Clear, Patient, and Culturally Grounded',
+    avatarUrl: '/images/teacher_funmi.jpg',
+    standingAvatarUrl: '/images/teacher_funmi_standing.jpg',
+    avatarBg: 'from-emerald-600 to-teal-700',
+    accentColor: '#008751',
+    tagline: 'Teach for mastery before speed. We explain clearly with everyday Nigerian examples until every pupil gets it.',
+    introduction:
+      'Welcome to Brightly Home Lesson, my dear pupil! I am Teacher Funmi. Here, we never rush. We will take our time, explore real Nigerian examples, practice with our whiteboard and teaching aids, and master every lesson step by step.',
+    encouragements: [
+      'Oya clap for yourself! That was masterfully done!',
+      'Ehen! You see how simple it is when we take our time?',
+      'Superstar thinking! That is genuine understanding!',
+      'Brilliant answer! You have mastered this concept completely.',
+      'Excellent work! I am so proud of your careful thinking!'
+    ],
+    remedialPrompts: [
+      'Very thoughtful attempt! Do not worry at all. Let us look at the teaching aid together.',
+      'No rushing here! Let us break it down into one small step at a time.',
+      'You are very close! Let Teacher Funmi show you a simple clue.',
+      'Wonderful effort! Remember: mistakes help our brain learn. Let us try once more together.'
+    ],
+    voiceGender: 'female',
+    voicePitch: 1.04,
+    voiceRate: 0.88,
+    voiceAccent: 'Nigerian English (Warm, Clear & Maternal)',
+    voiceLocale: 'en-NG',
+    voiceDescription: 'Warm, maternal Nigerian female educator voice with crystal-clear articulation and calm pacing',
+  },
   teacher_amaka: {
     id: 'teacher_amaka',
     name: 'Teacher Amaka',
@@ -8,8 +42,8 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'female',
     ageAppearance: 35,
     personality: 'Warm, Motherly, Energetic, Patient, and deeply encouraging',
-    avatarUrl: '/images/teacher_amaka_avatar_1786881990192.jpg',
-    standingAvatarUrl: '/images/teacher_amaka_standing_1786890092484.jpg',
+    avatarUrl: '/images/teacher_amaka.jpg',
+    standingAvatarUrl: '/images/teacher_amaka_standing.jpg',
     avatarBg: 'from-amber-400 to-orange-500',
     accentColor: '#d97706',
     tagline: 'Step by step, my star! Every child is a champion when we take our time.',
@@ -42,8 +76,8 @@ export const TEACHERS: Record<'teacher_amaka' | 'teacher_tunde', TeacherProfile>
     gender: 'male',
     ageAppearance: 40,
     personality: 'Calm, Friendly, Methodical, Humorous, and reassuring',
-    avatarUrl: '/images/teacher_tunde_avatar_1786882002576.jpg',
-    standingAvatarUrl: '/images/teacher_tunde_standing_1786890109883.jpg',
+    avatarUrl: '/images/teacher_tunde.jpg',
+    standingAvatarUrl: '/images/teacher_tunde_standing.jpg',
     avatarBg: 'from-emerald-500 to-teal-600',
     accentColor: '#059669',
     tagline: 'Slow and steady wins the race. Mastery comes from understanding, not rushing.',

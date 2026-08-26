@@ -17,7 +17,7 @@ import {
   Lightbulb,
   Play,
 } from 'lucide-react';
-import { Lesson, LessonPhase, Pupil, TeacherProfile, TeachingAidConfig, InteractiveQuestion } from '../../types';
+import { Lesson, LessonPhase, Pupil, TeacherProfile, TeachingAidConfig, InteractiveQuestion, TeacherId } from '../../types';
 import { TEACHERS } from '../../data/teachers';
 import { TeachingAidViewer } from '../teaching-aids/TeachingAidViewer';
 import { VisualWhiteboardDemonstrator } from './VisualWhiteboardDemonstrator';
@@ -35,7 +35,7 @@ interface StandingTeacherWhiteboardProps {
   onAskTeacher: (question: string) => Promise<void>;
   isTeacherAnswering: boolean;
   teacherCustomAnswer: string | null;
-  onSelectTeacher?: (teacherId: 'teacher_amaka' | 'teacher_tunde') => void;
+  onSelectTeacher?: (teacherId: TeacherId) => void;
   // Guided practice props
   currentGpQuestion?: InteractiveQuestion;
   gpQuestionIndex?: number;
@@ -90,6 +90,32 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
   const [markerSize, setMarkerSize] = useState<number>(3);
   const [activeTab, setActiveTab] = useState<'board' | 'notes'>('board');
   const [activePointerIndex, setActivePointerIndex] = useState<number>(0);
+  const [speechState, setSpeechState] = useState<{
+    isSpeaking: boolean;
+    sentenceIndex: number;
+    totalSentences: number;
+    currentSentence: string;
+  }>({
+    isSpeaking: false,
+    sentenceIndex: 0,
+    totalSentences: 0,
+    currentSentence: '',
+  });
+
+  // Subscribe to real-time speech controller state for 1:1 voice-to-text alignment
+  useEffect(() => {
+    const unsubscribe = speechService.subscribe((state) => {
+      setSpeechState({
+        isSpeaking: state.isSpeaking,
+        sentenceIndex: state.sentenceIndex,
+        totalSentences: state.totalSentences,
+        currentSentence: state.currentSentence,
+      });
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   // Whiteboard drawing canvas
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -191,6 +217,17 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
                 <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
                   <button
                     type="button"
+                    onClick={() => onSelectTeacher('teacher_funmi')}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                      teacher.id === 'teacher_funmi'
+                        ? 'bg-emerald-700 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-black'
+                    }`}
+                  >
+                    Funmi
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => onSelectTeacher('teacher_amaka')}
                     className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
                       teacher.id === 'teacher_amaka'
@@ -205,7 +242,7 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
                     onClick={() => onSelectTeacher('teacher_tunde')}
                     className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
                       teacher.id === 'teacher_tunde'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-teal-600 text-white shadow-xs'
                         : 'text-gray-600 hover:text-black'
                     }`}
                   >
@@ -257,16 +294,79 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
               )}
             </div>
 
-            {/* Teacher Details & Live Speech Bubble */}
+            {/* Teacher Details & Live Speech Bubble with Synchronized Text Tracking */}
             <div className="w-full mt-4 space-y-3">
               <div className="bg-[#FDFCF0] border-2 border-[#E2E8F0] rounded-2xl p-3.5 relative">
-                <div className="flex items-center justify-between mb-1.5">
-                  <h3 className="text-xs font-black text-[#1A202C]">{teacher.name}</h3>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-xs font-black text-[#1A202C]">{teacher.name}</h3>
+                    {isSpeaking && (
+                      <span className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-black animate-pulse">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" />
+                        Speaking
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[10px] font-bold text-amber-700">{teacher.title}</span>
                 </div>
-                <p className="text-xs text-[#2D3748] font-medium leading-relaxed italic">
-                  "{teacherCustomAnswer || phaseContent?.teacherScript || teacher.tagline}"
-                </p>
+
+                {/* Script with Real-Time Sentence Alignment */}
+                {(() => {
+                  const rawText = teacherCustomAnswer || phaseContent?.teacherScript || teacher.tagline;
+                  const sentences = speechService.splitIntoSentences(rawText);
+
+                  return (
+                    <div className="space-y-1.5 text-xs text-[#2D3748] font-medium leading-relaxed">
+                      {sentences.map((sentence, idx) => {
+                        const isCurrent = isSpeaking && speechState.sentenceIndex === idx;
+                        return (
+                          <span
+                            key={idx}
+                            className={`inline transition-all duration-300 rounded-md px-1 py-0.5 mr-1 ${
+                              isCurrent
+                                ? 'bg-emerald-200 text-emerald-950 font-bold shadow-xs border-b-2 border-emerald-500'
+                                : 'text-gray-700'
+                            }`}
+                          >
+                            {sentence}{' '}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+
+                {/* Audio Action Toolbar for the Child */}
+                <div className="mt-3 pt-2.5 border-t border-gray-200 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 text-amber-500" />
+                    <span>Nigerian English Voice</span>
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    {isSpeaking ? (
+                      <button
+                        type="button"
+                        onClick={() => speechService.stop()}
+                        className="px-2.5 py-1 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-black flex items-center gap-1 transition-all cursor-pointer border border-red-200"
+                        title="Pause Teacher Audio"
+                      >
+                        <VolumeX className="w-3 h-3" />
+                        <span>Stop Voice</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onSpeakAgain}
+                        className="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-black flex items-center gap-1 transition-all cursor-pointer border border-emerald-300 shadow-xs"
+                        title="Listen to Teacher's explanation again"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>Listen Again</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Ask Question to Standing Teacher Button */}
@@ -312,18 +412,41 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
           </div>
 
           {/* Quick Learning Goals Card */}
-          <div className="bg-white rounded-3xl p-5 border-2 border-[#E2E8F0] shadow-sm">
-            <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 block mb-2">
-              Today's Board Mission
-            </span>
-            <ul className="space-y-2">
-              {lesson.learningObjectives.map((obj, i) => (
-                <li key={i} className="text-xs font-medium text-[#2D3748] flex items-start gap-2">
-                  <span className="text-[#008751] font-black">✓</span>
-                  <span>{obj}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="bg-white rounded-3xl p-5 border-2 border-[#E2E8F0] shadow-sm space-y-4">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-gray-500 block mb-2">
+                Today's Board Mission
+              </span>
+              <ul className="space-y-2">
+                {lesson.learningObjectives.map((obj, i) => (
+                  <li key={i} className="text-xs font-medium text-[#2D3748] flex items-start gap-2">
+                    <span className="text-[#008751] font-black">✓</span>
+                    <span>{obj}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Child-facing encouragement creed */}
+            <div className="bg-[#F0FDF4] border border-emerald-200 rounded-2xl p-3 text-xs space-y-1.5">
+              <span className="text-[10px] font-black uppercase text-[#008751] tracking-wider block">
+                Pupil Creed
+              </span>
+              <div className="space-y-1 font-bold text-gray-800 text-[11px]">
+                <p className="flex items-center gap-1.5">
+                  <span className="text-emerald-600">🌱</span> Learn at your own pace.
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <span className="text-emerald-600">🔁</span> Try again.
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <span className="text-emerald-600">🙋🏾</span> Ask questions.
+                </p>
+                <p className="flex items-center gap-1.5 text-[#008751] font-black">
+                  <span className="text-amber-500">⭐</span> Master it.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -715,9 +838,13 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
                 </div>
               </div>
 
-              <span className="text-[10px] font-bold text-gray-500">
-                Magnetic Classroom Board • Foundation Learning Hub
-              </span>
+              <div className="flex items-center gap-2 text-[10px] font-bold text-gray-500">
+                <span className="text-[#008751] font-black">BRIGHTLY HOME LESSON</span>
+                <span>•</span>
+                <span className="font-extrabold text-emerald-800">Learn. Understand. Practice. Master.</span>
+                <span>•</span>
+                <span className="italic text-gray-600">"Teach for Mastery Before Speed"</span>
+              </div>
             </div>
           </div>
         </div>

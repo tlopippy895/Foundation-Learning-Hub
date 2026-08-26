@@ -22,6 +22,7 @@ import {
   InteractiveQuestion,
   PupilProgress,
   MasteryStatus,
+  TeacherId,
 } from '../../types';
 import { TEACHERS } from '../../data/teachers';
 import { TeacherAvatar } from '../common/TeacherAvatar';
@@ -58,10 +59,10 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     return idx >= 0 ? idx : 0;
   });
 
-  const [selectedTeacherId, setSelectedTeacherId] = useState<'teacher_amaka' | 'teacher_tunde'>(
-    pupil.selectedTeacherId || 'teacher_amaka'
+  const [selectedTeacherId, setSelectedTeacherId] = useState<TeacherId>(
+    pupil.selectedTeacherId || 'teacher_funmi'
   );
-  const teacher = TEACHERS[selectedTeacherId] || TEACHERS.teacher_amaka;
+  const teacher = TEACHERS[selectedTeacherId] || TEACHERS.teacher_funmi;
 
   const currentPhaseKey = PHASES_ORDER[currentPhaseIndex];
   const phaseContent = lesson.phases[currentPhaseKey];

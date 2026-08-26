@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Minus, RotateCcw, Volume2, Sparkles } from 'lucide-react';
+import { Plus, Minus, RotateCcw, Volume2, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { speechService } from '../../services/speech';
 
 interface CountersAidProps {
@@ -23,31 +23,60 @@ export const CountersAid: React.FC<CountersAidProps> = ({
 }) => {
   const [count, setCount] = useState<number>(initialCount);
   const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null);
+  const [usePhotoCounters, setUsePhotoCounters] = useState<boolean>(true);
 
-  const getItemEmoji = (type: string) => {
+  const getItemData = (type: string) => {
     switch (type.toLowerCase()) {
       case 'orange':
-        return '🍊';
-      case 'mango':
-        return '🥭';
-      case 'star':
-        return '⭐';
-      case 'book':
-        return '📚';
-      case 'pencil':
-        return '✏️';
-      case 'pair':
-      case 'shoe':
-        return '👟';
+        return {
+          emoji: '🍊',
+          photoUrl: '/images/teaching-aids/oranges.jpg',
+          name: 'Sweet Nigerian Oranges',
+          origin: 'Bodija Market',
+        };
+      case 'bread':
+      case 'agege':
+        return {
+          emoji: '🥖',
+          photoUrl: '/images/teaching-aids/agege-bread.jpg',
+          name: 'Fresh Agege Bread',
+          origin: 'Local Bakery',
+        };
       case 'naira':
+      case 'money':
       case 'coin':
-        return '🪙';
+        return {
+          emoji: '💵',
+          photoUrl: '/images/teaching-aids/naira-notes.jpg',
+          name: 'Nigerian Naira Currency',
+          origin: 'Central Bank of Nigeria',
+        };
+      case 'sticks':
+      case 'counting_sticks':
+        return {
+          emoji: '🥢',
+          photoUrl: '/images/teaching-aids/counting-sticks.jpg',
+          name: 'Wooden Counting Sticks',
+          origin: 'NERDC Primary Aid',
+        };
+      case 'mango':
+        return {
+          emoji: '🥭',
+          photoUrl: '/images/teaching-aids/oranges.jpg',
+          name: 'Nigerian Ripe Mangoes',
+          origin: 'Local Orchard',
+        };
       default:
-        return '🍊';
+        return {
+          emoji: '🍊',
+          photoUrl: '/images/teaching-aids/oranges.jpg',
+          name: 'Sweet Market Oranges',
+          origin: 'Nigerian Market',
+        };
     }
   };
 
-  const emoji = getItemEmoji(itemType);
+  const itemMeta = getItemData(itemType);
 
   const handleAdd = () => {
     if (count < maxCount) {
@@ -80,16 +109,32 @@ export const CountersAid: React.FC<CountersAidProps> = ({
   const items = Array.from({ length: count }, (_, i) => i + 1);
 
   return (
-    <div className="bg-white rounded-2xl p-5 border-2 border-emerald-200 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <h4 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span className="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-sm">{emoji}</span>
-            {label}
-          </h4>
-          <p className="text-xs text-slate-500">
-            {readOnly ? 'Count the items on the screen carefully.' : 'Tap counters or use the buttons to add/remove items!'}
-          </p>
+    <div className="bg-white rounded-2xl p-5 border-2 border-emerald-200 shadow-sm space-y-3">
+      {/* Real Nigerian Object Header Card */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FDFCF0] p-3 rounded-2xl border border-amber-200">
+        <div className="flex items-center gap-3">
+          <div className="w-14 h-14 rounded-xl overflow-hidden shadow-xs border-2 border-amber-300 shrink-0 bg-amber-100">
+            <img
+              src={itemMeta.photoUrl}
+              alt={itemMeta.name}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-black uppercase text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
+                {itemMeta.origin}
+              </span>
+              <span className="text-xs font-bold text-gray-500">• {label}</span>
+            </div>
+            <h4 className="text-sm sm:text-base font-black text-[#1A202C]">
+              {itemMeta.name}
+            </h4>
+            <p className="text-[11px] text-gray-500">
+              {readOnly ? 'Count the items on the screen carefully.' : 'Add or remove items on the counting mat!'}
+            </p>
+          </div>
         </div>
 
         {/* Counter controls */}
@@ -116,8 +161,8 @@ export const CountersAid: React.FC<CountersAidProps> = ({
             </button>
             <button
               onClick={handleReset}
-              className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-emerald-100/50 rounded-lg"
-              title="Reset"
+              className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-emerald-100/50 rounded-lg cursor-pointer"
+              title="Reset count"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -126,7 +171,7 @@ export const CountersAid: React.FC<CountersAidProps> = ({
 
         {readOnly && (
           <div className="bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-xl text-sm">
-            Total: {count} {itemType}s
+            Total: {count} items
           </div>
         )}
       </div>
@@ -144,13 +189,20 @@ export const CountersAid: React.FC<CountersAidProps> = ({
             <button
               key={num}
               onClick={() => handleItemClick(num - 1)}
-              className={`group relative flex flex-col items-center justify-center p-2 rounded-2xl bg-white border-2 transition-all cursor-pointer shadow-xs hover:scale-110 active:scale-95 ${
+              className={`group relative flex flex-col items-center justify-center p-2 rounded-2xl bg-white border-2 transition-all cursor-pointer shadow-xs hover:scale-105 active:scale-95 ${
                 activeItemIndex === num - 1 ? 'border-amber-500 ring-2 ring-amber-300 bg-amber-50' : 'border-emerald-200 hover:border-emerald-400'
               }`}
             >
-              <span className="text-3xl filter drop-shadow-sm select-none">{emoji}</span>
-              <span className="text-[11px] font-bold text-emerald-700 mt-1 bg-emerald-100 px-1.5 py-0.5 rounded-full">
-                {num}
+              <div className="w-12 h-12 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-1 flex items-center justify-center bg-amber-50">
+                <img
+                  src={itemMeta.photoUrl}
+                  alt={itemMeta.name}
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                #{num}
               </span>
             </button>
           ))
@@ -159,7 +211,7 @@ export const CountersAid: React.FC<CountersAidProps> = ({
 
       {/* Target status / guidance */}
       {targetCount !== undefined && (
-        <div className="mt-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+        <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
           <span className="text-slate-600">
             Target to collect: <strong className="text-slate-900">{targetCount}</strong>
           </span>

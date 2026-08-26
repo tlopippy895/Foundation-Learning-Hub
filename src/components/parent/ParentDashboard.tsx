@@ -11,8 +11,15 @@ import {
   BookOpen,
   Calendar,
   Volume2,
+  Mic,
+  Headphones,
+  Check,
+  Play,
+  Square,
+  Settings,
 } from 'lucide-react';
-import { Pupil, PupilProgress, Lesson, ClassLevel, LearningSupportLevel } from '../../types';
+import { Pupil, PupilProgress, Lesson, ClassLevel, LearningSupportLevel, TeacherId, VoicePattern } from '../../types';
+import { TEACHERS } from '../../data/teachers';
 import { generateParentReport, createPupil } from '../../services/api';
 import { speechService } from '../../services/speech';
 
@@ -21,6 +28,8 @@ interface ParentDashboardProps {
   selectedPupil: Pupil;
   onSelectPupil: (pupil: Pupil) => void;
   onPupilAdded: (pupil: Pupil) => void;
+  onUpdateVoicePattern?: (pattern: VoicePattern) => void;
+  onUpdateTeacher?: (teacherId: TeacherId) => void;
   progress: PupilProgress[];
   lessons: Lesson[];
 }
@@ -30,6 +39,8 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   selectedPupil,
   onSelectPupil,
   onPupilAdded,
+  onUpdateVoicePattern,
+  onUpdateTeacher,
   progress,
   lessons,
 }) => {
@@ -38,11 +49,18 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [newChildAge, setNewChildAge] = useState<number>(6);
   const [newChildClass, setNewChildClass] = useState<ClassLevel>('Primary 1');
   const [newChildLevel, setNewChildLevel] = useState<LearningSupportLevel>('Needs Extra Support');
-  const [newChildTeacher, setNewChildTeacher] = useState<'teacher_amaka' | 'teacher_tunde'>('teacher_amaka');
+  const [newChildTeacher, setNewChildTeacher] = useState<TeacherId>('teacher_funmi');
+  const [newChildVoicePattern, setNewChildVoicePattern] = useState<VoicePattern>('nigerian');
+
+  // Audio testing state
+  const [testingVoiceType, setTestingVoiceType] = useState<VoicePattern | null>(null);
+  const [voiceChangeNotice, setVoiceChangeNotice] = useState<string | null>(null);
 
   // AI Parent Report State
   const [isGeneratingReport, setIsGeneratingReport] = useState<boolean>(false);
   const [generatedReportText, setGeneratedReportText] = useState<string | null>(null);
+
+  const currentVoicePattern: VoicePattern = selectedPupil.voicePattern || 'nigerian';
 
   // Records for current child
   const childRecords = progress.filter((p) => p.pupilId === selectedPupil.id);
@@ -83,11 +101,60 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
       classLevel: newChildClass,
       learningLevel: newChildLevel,
       selectedTeacherId: newChildTeacher,
+      voicePattern: newChildVoicePattern,
     });
 
     onPupilAdded(created);
     setIsAddingChild(false);
     setNewChildName('');
+  };
+
+  const handleTestVoice = (pattern: VoicePattern, teacherId: TeacherId = selectedPupil.selectedTeacherId) => {
+    speechService.stop();
+    if (testingVoiceType === pattern) {
+      setTestingVoiceType(null);
+      return;
+    }
+
+    setTestingVoiceType(pattern);
+    const teacher = TEACHERS[teacherId] || TEACHERS.teacher_funmi;
+
+    const testText =
+      pattern === 'nigerian'
+        ? `Ehen! Hello, I am ${teacher.name}. Welcome to our Nigerian home lesson! We will count, read, and master every step together with joy. Oya, let us make Mummy and Daddy proud!`
+        : `Hello, I am ${teacher.name}. Welcome to your phonics and reading lesson. We will practice pure letter sounds, segment syllables, and blend words with crisp articulation.`;
+
+    speechService.speak(testText, {
+      teacherId,
+      voicePattern: pattern,
+      gender: teacher.gender,
+      onEnd: () => setTestingVoiceType(null),
+      onError: () => setTestingVoiceType(null),
+    });
+  };
+
+  const handleSelectVoicePattern = (pattern: VoicePattern) => {
+    if (onUpdateVoicePattern) {
+      onUpdateVoicePattern(pattern);
+    }
+    setVoiceChangeNotice(
+      `Voice pattern set to ${pattern === 'nigerian' ? 'Real Nigerian Voice 🇳🇬' : 'Phonics Voice 🔤'} for ${selectedPupil.name}`
+    );
+    setTimeout(() => {
+      setVoiceChangeNotice(null);
+    }, 4000);
+  };
+
+  const handleSelectTeacher = (teacherId: TeacherId) => {
+    if (onUpdateTeacher) {
+      onUpdateTeacher(teacherId);
+    }
+    setVoiceChangeNotice(
+      `Assigned teacher updated to ${TEACHERS[teacherId].name} for ${selectedPupil.name}`
+    );
+    setTimeout(() => {
+      setVoiceChangeNotice(null);
+    }, 4000);
   };
 
   const handleGenerateReport = async () => {
@@ -112,14 +179,27 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
       {/* Header & Child Selector */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm">
-        <div className="flex items-center gap-3">
-          <span className="p-3 bg-[#FEF3C7] text-[#92400E] rounded-2xl border border-[#FDE68A]">
-            <Users className="w-6 h-6" />
-          </span>
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-xs border-2 border-[#008751] shrink-0 bg-emerald-50">
+            <img
+              src="/images/pupil-learning.jpg"
+              alt="Nigerian Primary Pupil"
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#1A202C]">Parent Monitoring Dashboard</h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
-              Track lesson mastery, curriculum pace, and receive actionable home coaching guidance.
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-black text-[#1A202C]">Parent Monitoring Dashboard</h1>
+              <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                Active Pupil: {selectedPupil.name}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm font-bold text-[#008751] mt-0.5">
+              Helping your child understand what they learn in school — one lesson at a time.
+            </p>
+            <p className="text-[11px] text-gray-500 font-medium">
+              Track NERDC curriculum mastery, monitor learning pace, and customize teacher voice pattern anytime.
             </p>
           </div>
         </div>
@@ -226,38 +306,438 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-            <div className="flex items-center gap-4 flex-wrap">
-              <span className="text-xs font-black text-[#2D3748]">Preferred AI Teacher:</span>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#2D3748] cursor-pointer">
-                <input
-                  type="radio"
-                  name="teacher"
-                  checked={newChildTeacher === 'teacher_amaka'}
-                  onChange={() => setNewChildTeacher('teacher_amaka')}
-                />
-                Teacher Amaka (Warm & Motherly)
-              </label>
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#2D3748] cursor-pointer">
-                <input
-                  type="radio"
-                  name="teacher"
-                  checked={newChildTeacher === 'teacher_tunde'}
-                  onChange={() => setNewChildTeacher('teacher_tunde')}
-                />
-                Teacher Tunde (Calm & Methodical)
-              </label>
+          {/* Voice Pattern Selection for New Pupil */}
+          <div className="pt-2 space-y-3">
+            <span className="block text-xs font-black text-[#2D3748] uppercase tracking-wider">
+              Choose Voice Pattern & Pronunciation Mode:
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div
+                onClick={() => setNewChildVoicePattern('nigerian')}
+                className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                  newChildVoicePattern === 'nigerian'
+                    ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-200'
+                    : 'bg-white border-[#E2E8F0] hover:border-emerald-200'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🇳🇬</span>
+                    <div>
+                      <div className="text-xs font-black text-[#1A202C]">Real Nigerian Voice</div>
+                      <div className="text-[10px] text-emerald-800 font-bold">Warm, maternal Nigerian classroom accent</div>
+                    </div>
+                  </div>
+                  {newChildVoicePattern === 'nigerian' && (
+                    <div className="w-5 h-5 rounded-full bg-[#008751] text-white flex items-center justify-center text-xs">
+                      ✓
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div
+                onClick={() => setNewChildVoicePattern('phonics')}
+                className={`p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                  newChildVoicePattern === 'phonics'
+                    ? 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-200'
+                    : 'bg-white border-[#E2E8F0] hover:border-indigo-200'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">🔤</span>
+                    <div>
+                      <div className="text-xs font-black text-[#1A202C]">Phonics Voice</div>
+                      <div className="text-[10px] text-indigo-800 font-bold">Crisp RP phoneme sounds & reading precision</div>
+                    </div>
+                  </div>
+                  {newChildVoicePattern === 'phonics' && (
+                    <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs">
+                      ✓
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 space-y-3">
+            <span className="block text-xs font-black text-[#2D3748] uppercase tracking-wider">
+              Select Preferred AI Home Teacher:
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              {/* Teacher Funmi */}
+              <div
+                onClick={() => setNewChildTeacher('teacher_funmi')}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
+                  newChildTeacher === 'teacher_funmi'
+                    ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-200 shadow-sm'
+                    : 'bg-white border-[#E2E8F0] hover:border-emerald-300'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-xl overflow-hidden shadow-xs shrink-0 border-2 border-emerald-500">
+                  <img
+                    src={TEACHERS.teacher_funmi.avatarUrl}
+                    alt={TEACHERS.teacher_funmi.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Funmi</div>
+                  <div className="text-[10px] text-emerald-800 font-extrabold">Lead NERDC Specialist</div>
+                </div>
+              </div>
+
+              {/* Teacher Amaka */}
+              <div
+                onClick={() => setNewChildTeacher('teacher_amaka')}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
+                  newChildTeacher === 'teacher_amaka'
+                    ? 'bg-amber-50 border-amber-500 ring-2 ring-amber-200 shadow-sm'
+                    : 'bg-white border-[#E2E8F0] hover:border-amber-300'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-xl overflow-hidden shadow-xs shrink-0 border border-amber-300">
+                  <img
+                    src={TEACHERS.teacher_amaka.avatarUrl}
+                    alt={TEACHERS.teacher_amaka.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Amaka</div>
+                  <div className="text-[10px] text-amber-700 font-bold">Math Lead & Motherly</div>
+                </div>
+              </div>
+
+              {/* Teacher Tunde */}
+              <div
+                onClick={() => setNewChildTeacher('teacher_tunde')}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3.5 cursor-pointer transition-all ${
+                  newChildTeacher === 'teacher_tunde'
+                    ? 'bg-teal-50 border-teal-600 ring-2 ring-teal-200 shadow-sm'
+                    : 'bg-white border-[#E2E8F0] hover:border-teal-300'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-xl overflow-hidden shadow-xs shrink-0 border border-teal-300">
+                  <img
+                    src={TEACHERS.teacher_tunde.avatarUrl}
+                    alt={TEACHERS.teacher_tunde.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Tunde</div>
+                  <div className="text-[10px] text-teal-700 font-bold">Literacy & Methodical</div>
+                </div>
+              </div>
             </div>
 
-            <button
-              type="submit"
-              className="bg-[#008751] hover:bg-[#065F46] text-white font-black px-6 py-3 rounded-2xl text-xs shadow-md cursor-pointer transition-all"
-            >
-              Save & Start Lessons
-            </button>
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                className="bg-[#008751] hover:bg-[#065F46] text-white font-black px-6 py-3 rounded-2xl text-xs shadow-md cursor-pointer transition-all"
+              >
+                Save Child Profile & Assign Teacher
+              </button>
+            </div>
           </div>
         </form>
       )}
+
+      {/* Voice Pattern Change Notice Toast */}
+      {voiceChangeNotice && (
+        <div className="bg-emerald-800 text-white px-5 py-3 rounded-2xl text-xs font-black flex items-center gap-2.5 shadow-md animate-in fade-in slide-in-from-top-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+          <span>{voiceChangeNotice}</span>
+        </div>
+      )}
+
+      {/* PARENT VOICE PATTERN & PRONUNCIATION CONTROLS (Parent Decision & Right to Change Anytime) */}
+      <div className="bg-white p-6 sm:p-7 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-[#008751] flex items-center justify-center font-black">
+              <Headphones className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-black text-[#1A202C]">Teacher Voice Pattern & Pronunciation Mode</h2>
+                <span className="text-[10px] font-black uppercase bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                  Parent Decision
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 font-medium mt-0.5">
+                Choose how your child's teacher speaks during lessons. You can test both voices below and change your preference at any time.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 bg-[#F8FAFC] px-3 py-1.5 rounded-2xl border border-[#E2E8F0]">
+            <span className="text-[11px] font-bold text-gray-500">Active Mode for {selectedPupil.name}:</span>
+            <span className={`text-xs font-black px-2.5 py-0.5 rounded-full ${
+              currentVoicePattern === 'nigerian'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-indigo-100 text-indigo-800'
+            }`}>
+              {currentVoicePattern === 'nigerian' ? '🇳🇬 Real Nigerian Voice' : '🔤 Phonics Voice'}
+            </span>
+          </div>
+        </div>
+
+        {/* Dual Voice Pattern Options Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* 1. REAL NIGERIAN VOICE */}
+          <div
+            className={`p-5 rounded-3xl border-2 transition-all flex flex-col justify-between space-y-4 ${
+              currentVoicePattern === 'nigerian'
+                ? 'bg-emerald-50/60 border-emerald-600 ring-2 ring-emerald-200 shadow-sm'
+                : 'bg-white border-[#E2E8F0] hover:border-emerald-300'
+            }`}
+          >
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl">🇳🇬</span>
+                  <div>
+                    <h3 className="text-sm font-black text-[#1A202C]">Real Nigerian Voice</h3>
+                    <span className="text-[10px] font-bold text-[#008751] uppercase tracking-wider">
+                      Cultural Cadence & Classroom Warmth
+                    </span>
+                  </div>
+                </div>
+
+                {currentVoicePattern === 'nigerian' && (
+                  <span className="bg-[#008751] text-white text-[10px] font-black px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <Check className="w-3 h-3" /> Active Voice
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Authentic, maternal, and reassuring Nigerian accent with encouraging classroom expressions (<span className="italic font-semibold text-emerald-800">"Ehen!", "Oya, let us count together"</span>). Warmly relatable and builds deep learning confidence.
+              </p>
+
+              <div className="bg-white/80 p-3 rounded-2xl border border-emerald-200/80 text-[11px] text-emerald-900 font-medium">
+                <span className="font-bold block text-[10px] uppercase tracking-wider text-emerald-800">Ideal For:</span>
+                Daily home lesson engagement, math concept explanations, revision sessions, and relatable encouragement.
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2 border-t border-emerald-100">
+              <button
+                type="button"
+                onClick={() => handleTestVoice('nigerian')}
+                className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-black px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                {testingVoiceType === 'nigerian' ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current text-emerald-900" />
+                    <span>Stop Preview</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current text-emerald-800" />
+                    <span>Hear Nigerian Voice</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectVoicePattern('nigerian')}
+                disabled={currentVoicePattern === 'nigerian'}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  currentVoicePattern === 'nigerian'
+                    ? 'bg-emerald-600 text-white cursor-default'
+                    : 'bg-[#EDF2F7] hover:bg-[#008751] hover:text-white text-[#2D3748]'
+                }`}
+              >
+                {currentVoicePattern === 'nigerian' ? 'Selected for Lessons' : 'Select Nigerian Voice'}
+              </button>
+            </div>
+          </div>
+
+          {/* 2. PHONICS VOICE */}
+          <div
+            className={`p-5 rounded-3xl border-2 transition-all flex flex-col justify-between space-y-4 ${
+              currentVoicePattern === 'phonics'
+                ? 'bg-indigo-50/60 border-indigo-600 ring-2 ring-indigo-200 shadow-sm'
+                : 'bg-white border-[#E2E8F0] hover:border-indigo-300'
+            }`}
+          >
+            <div className="space-y-2.5">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-2xl">🔤</span>
+                  <div>
+                    <h3 className="text-sm font-black text-[#1A202C]">Phonics Voice</h3>
+                    <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">
+                      Crystal-Clear Received Pronunciation (RP)
+                    </span>
+                  </div>
+                </div>
+
+                {currentVoicePattern === 'phonics' && (
+                  <span className="bg-indigo-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <Check className="w-3 h-3" /> Active Voice
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Methodical British English Received Pronunciation (RP) designed specifically for pure phoneme isolation, clear vowel articulation, consonant blending, and international reading diction.
+              </p>
+
+              <div className="bg-white/80 p-3 rounded-2xl border border-indigo-200/80 text-[11px] text-indigo-900 font-medium">
+                <span className="font-bold block text-[10px] uppercase tracking-wider text-indigo-800">Ideal For:</span>
+                Phonics letter sound practice (/a/, /b/, /k/), phoneme segmentation, spelling drills, and early reading fluency.
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2 border-t border-indigo-100">
+              <button
+                type="button"
+                onClick={() => handleTestVoice('phonics')}
+                className="bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-xs font-black px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                {testingVoiceType === 'phonics' ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current text-indigo-900" />
+                    <span>Stop Preview</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current text-indigo-800" />
+                    <span>Hear Phonics Voice</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectVoicePattern('phonics')}
+                disabled={currentVoicePattern === 'phonics'}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  currentVoicePattern === 'phonics'
+                    ? 'bg-indigo-600 text-white cursor-default'
+                    : 'bg-[#EDF2F7] hover:bg-indigo-600 hover:text-white text-[#2D3748]'
+                }`}
+              >
+                {currentVoicePattern === 'phonics' ? 'Selected for Lessons' : 'Select Phonics Voice'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Change Assigned Teacher Sub-Section */}
+        <div className="pt-3 border-t border-[#E2E8F0] space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-black text-[#2D3748] uppercase tracking-wider">
+              Change Assigned AI Teacher for {selectedPupil.name}:
+            </span>
+            <span className="text-[11px] text-gray-500 font-medium">
+              Click any teacher to switch instantly
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {/* Teacher Funmi */}
+            <div
+              onClick={() => handleSelectTeacher('teacher_funmi')}
+              className={`p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                selectedPupil.selectedTeacherId === 'teacher_funmi'
+                  ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-200'
+                  : 'bg-white border-[#E2E8F0] hover:border-emerald-200'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl overflow-hidden shadow-xs shrink-0 border border-emerald-300">
+                  <img
+                    src={TEACHERS.teacher_funmi.avatarUrl}
+                    alt={TEACHERS.teacher_funmi.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Funmi</div>
+                  <div className="text-[10px] text-emerald-800 font-bold">NERDC Lead Educator</div>
+                </div>
+              </div>
+              {selectedPupil.selectedTeacherId === 'teacher_funmi' && (
+                <span className="text-[10px] font-black bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                  Assigned
+                </span>
+              )}
+            </div>
+
+            {/* Teacher Amaka */}
+            <div
+              onClick={() => handleSelectTeacher('teacher_amaka')}
+              className={`p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                selectedPupil.selectedTeacherId === 'teacher_amaka'
+                  ? 'bg-amber-50 border-amber-600 ring-2 ring-amber-200'
+                  : 'bg-white border-[#E2E8F0] hover:border-amber-200'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl overflow-hidden shadow-xs shrink-0 border border-amber-300">
+                  <img
+                    src={TEACHERS.teacher_amaka.avatarUrl}
+                    alt={TEACHERS.teacher_amaka.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Amaka</div>
+                  <div className="text-[10px] text-amber-700 font-bold">Mathematics Lead</div>
+                </div>
+              </div>
+              {selectedPupil.selectedTeacherId === 'teacher_amaka' && (
+                <span className="text-[10px] font-black bg-amber-600 text-white px-2 py-0.5 rounded-full">
+                  Assigned
+                </span>
+              )}
+            </div>
+
+            {/* Teacher Tunde */}
+            <div
+              onClick={() => handleSelectTeacher('teacher_tunde')}
+              className={`p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                selectedPupil.selectedTeacherId === 'teacher_tunde'
+                  ? 'bg-teal-50 border-teal-600 ring-2 ring-teal-200'
+                  : 'bg-white border-[#E2E8F0] hover:border-teal-200'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl overflow-hidden shadow-xs shrink-0 border border-teal-300">
+                  <img
+                    src={TEACHERS.teacher_tunde.avatarUrl}
+                    alt={TEACHERS.teacher_tunde.name}
+                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-black text-[#1A202C]">Teacher Tunde</div>
+                  <div className="text-[10px] text-teal-700 font-bold">Literacy & Reading Coach</div>
+                </div>
+              </div>
+              {selectedPupil.selectedTeacherId === 'teacher_tunde' && (
+                <span className="text-[10px] font-black bg-teal-600 text-white px-2 py-0.5 rounded-full">
+                  Assigned
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Overview Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
@@ -285,12 +765,30 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
           </span>
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-700">Learning Support</span>
-            <div className="text-sm font-black text-[#1A202C] mt-1">{selectedPupil.learningLevel}</div>
+        <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm flex items-center gap-3.5">
+          <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-xs shrink-0 border-2 border-emerald-400 bg-amber-50">
+            <img
+              src={TEACHERS[selectedPupil.selectedTeacherId]?.avatarUrl || TEACHERS.teacher_amaka.avatarUrl}
+              alt="Assigned Teacher"
+              className="w-full h-full object-cover object-top"
+              referrerPolicy="no-referrer"
+            />
           </div>
-          <span className="text-[11px] text-gray-500 font-medium">Philosophy: "Mastery Before Speed"</span>
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Assigned Teacher</span>
+            <div className="text-sm font-black text-[#1A202C]">
+              {TEACHERS[selectedPupil.selectedTeacherId]?.name || 'Teacher Amaka'}
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="text-[11px] text-[#008751] font-bold">
+                {selectedPupil.learningLevel}
+              </span>
+              <span className="text-[10px] text-gray-400">•</span>
+              <span className="text-[10px] font-bold text-gray-600">
+                {currentVoicePattern === 'nigerian' ? '🇳🇬 Nigerian Voice' : '🔤 Phonics Voice'}
+              </span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -375,6 +873,26 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             {generatedReportText}
           </div>
         )}
+
+        {/* Nigerian Home Lesson Environment Tips Card */}
+        <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div className="w-24 h-16 sm:w-32 sm:h-20 rounded-xl overflow-hidden shadow-xs shrink-0 border border-emerald-400/50">
+            <img
+              src="/images/nigerian-classroom.jpg"
+              alt="Nigerian Learning Environment"
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          <div className="text-xs text-emerald-100 space-y-1 text-center sm:text-left">
+            <span className="font-bold text-[#FCD34D] block uppercase tracking-wider text-[10px]">
+              Home Lesson Tip for Nigerian Parents:
+            </span>
+            <p>
+              Set up a quiet, well-lit table with real concrete items (oranges, counters, exercise books). 45 minutes of patient step-by-step practice builds permanent mastery.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

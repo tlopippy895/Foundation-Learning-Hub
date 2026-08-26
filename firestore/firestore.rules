@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'admin' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'admin')
+      );
+    }
+    
+    function isTeacher() {
+      return isAuthenticated() && (
+        request.auth.token.role == 'teacher' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'teacher')
+      );
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow update, delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    // 2. Parents Collection
+    match /parents/{parentId} {
+      allow read: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
+      allow create: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
+      allow update, delete: if isAuthenticated() && (request.auth.uid == parentId || isAdmin());
+    }
+
+    // 3. Pupils Collection: Parents can only view/manage their own children; teachers can view assigned pupils; admins full access
+    match /pupils/{pupilId} {
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.assignedTeacherId == request.auth.uid ||
+        resource.data.selectedTeacherId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated() && (
+        request.resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow update: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.assignedTeacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 4. Subjects, Curriculum, Lessons, LessonSegments, TeachingAids, Questions, AI Teachers
+    // Read: All authenticated & public users for home lessons
+    // Write: Admin only
+    match /subjects/{subjectId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /curriculum/{curriculumId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /lessonSegments/{segmentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /teachingAids/{aidId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /questions/{questionId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /aiTeachers/{teacherId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 5. Results & Assessment Submissions
+    match /results/{resultId} {
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.pupilId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 6. Progress Records
+    match /progress/{progressId} {
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        resource.data.pupilId == request.auth.uid ||
+        isTeacher() ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // 7. Subscriptions Collection
+    match /subscriptions/{subId} {
+      allow read: if isAuthenticated() && (
+        resource.data.parentId == request.auth.uid ||
+        isAdmin()
+      );
+      allow write: if isAdmin() || (
+        isAuthenticated() && request.resource.data.parentId == request.auth.uid
+      );
+    }
+  }
+}

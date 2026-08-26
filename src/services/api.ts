@@ -1,4 +1,4 @@
-import { Pupil, PupilProgress, Lesson, TeachingAidConfig, AssessmentResult, ParentProfile, User } from '../types';
+import { Pupil, PupilProgress, Lesson, TeachingAidConfig, AssessmentResult, ParentProfile, User, TeacherId } from '../types';
 import { INITIAL_LESSONS, INITIAL_PUPILS, INITIAL_PROGRESS } from '../data/curriculum';
 import { NIGERIAN_CURRICULUM_SUBJECTS, CURRICULUM_CATALOG, SubjectMetadata } from '../data/curriculumCatalog';
 import { getSupabase } from './supabase';
@@ -144,6 +144,7 @@ export async function createPupil(pupilData: Partial<Pupil>): Promise<Pupil> {
     classLevel: pupilData.classLevel || 'Primary 1',
     learningLevel: pupilData.learningLevel || 'Needs Extra Support',
     selectedTeacherId: pupilData.selectedTeacherId || 'teacher_amaka',
+    voicePattern: pupilData.voicePattern || 'nigerian',
     avatarSeed: (pupilData.name || 'pupil').toLowerCase().replace(/\s+/g, '_'),
     starsCount: pupilData.starsCount || 5,
     completedLessonsCount: 0,
@@ -182,9 +183,39 @@ export async function createPupil(pupilData: Partial<Pupil>): Promise<Pupil> {
   return pupilToSave;
 }
 
+export async function updatePupilTeacher(
+  pupilId: string,
+  teacherId: TeacherId
+): Promise<Pupil | null> {
+  const current = await fetchPupils();
+  const pupil = current.find((p) => p.id === pupilId);
+  if (!pupil) return null;
+  const updatedPupil = { ...pupil, selectedTeacherId: teacherId };
+  const updatedList = current.map((p) => (p.id === pupilId ? updatedPupil : p));
+  localStorage.setItem(LOCAL_STORAGE_KEY_PUPILS, JSON.stringify(updatedList));
+  return updatedPupil;
+}
+
+export async function updatePupilVoicePattern(
+  pupilId: string,
+  voicePattern: 'nigerian' | 'phonics'
+): Promise<Pupil | null> {
+  const current = await fetchPupils();
+  const pupil = current.find((p) => p.id === pupilId);
+  if (!pupil) return null;
+  const updatedPupil: Pupil = { ...pupil, voicePattern };
+  const updatedList = current.map((p) => (p.id === pupilId ? updatedPupil : p));
+  localStorage.setItem(LOCAL_STORAGE_KEY_PUPILS, JSON.stringify(updatedList));
+  return updatedPupil;
+}
+
 // -------------------------------------------------------------
 // CURRICULUM & 45-MINUTE LESSON ENGINE
 // -------------------------------------------------------------
+
+export function fetchSubjects(): SubjectMetadata[] {
+  return NIGERIAN_CURRICULUM_SUBJECTS;
+}
 
 export function fetchCurriculumSubjects(): SubjectMetadata[] {
   return NIGERIAN_CURRICULUM_SUBJECTS;

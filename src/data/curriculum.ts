@@ -1622,6 +1622,7 @@ export const INITIAL_PUPILS = [
     classLevel: 'Primary 1' as const,
     learningLevel: 'Needs Extra Support' as const,
     selectedTeacherId: 'teacher_amaka' as const,
+    voicePattern: 'nigerian' as const,
     avatarSeed: 'daniel',
     createdAt: '2026-08-01T10:00:00.000Z'
   },
@@ -1633,6 +1634,7 @@ export const INITIAL_PUPILS = [
     classLevel: 'Primary 2' as const,
     learningLevel: 'Intermediate' as const,
     selectedTeacherId: 'teacher_tunde' as const,
+    voicePattern: 'phonics' as const,
     avatarSeed: 'chiamaka',
     createdAt: '2026-08-05T14:30:00.000Z'
   }

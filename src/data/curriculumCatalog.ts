@@ -129,3 +129,6 @@ export const CURRICULUM_CATALOG: CurriculumTopicSummary[] = [
   { week: 1, topic: 'Quantitative Reasoning & Advanced Problem Solving', subject: 'Mathematics', classLevel: 'Primary 6', term: 1, lessonId: 'p6_math_w1', durationMinutes: 45 },
   { week: 1, topic: 'Verbal Aptitude: Synonyms, Antonyms, Analogies & Idioms', subject: 'English Language', classLevel: 'Primary 6', term: 1, lessonId: 'p6_eng_w1', durationMinutes: 45 },
 ];
+
+export const PRIMARY_1_TERM_1_CATALOG = CURRICULUM_CATALOG.filter((c) => c.classLevel === 'Primary 1');
+

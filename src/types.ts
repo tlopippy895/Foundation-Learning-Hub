@@ -30,8 +30,12 @@ export type LessonPhase =
   | 'assessment' // 5 mins: Assessment
   | 'feedback_recommendation'; // Summary & Parent Report
 
+export type TeacherId = 'teacher_funmi' | 'teacher_amaka' | 'teacher_tunde';
+
+export type VoicePattern = 'nigerian' | 'phonics';
+
 export interface TeacherProfile {
-  id: 'teacher_amaka' | 'teacher_tunde';
+  id: TeacherId;
   name: string;
   title: string;
   gender: 'female' | 'male';
@@ -140,8 +144,10 @@ export interface Pupil {
   age: number;
   classLevel: ClassLevel;
   learningLevel: LearningSupportLevel;
-  selectedTeacherId: 'teacher_amaka' | 'teacher_tunde';
+  selectedTeacherId: TeacherId;
+  voicePattern?: VoicePattern; // 'nigerian' (Real Nigerian Voice) | 'phonics' (Phonics Enunciation Voice)
   avatarSeed: string;
+  avatarUrl?: string;
   starsCount?: number;
   completedLessonsCount?: number;
   learningPace?: 'patient_slow' | 'standard' | 'accelerated';
@@ -158,6 +164,7 @@ export interface ParentProfile {
   childrenCount: number;
   childrenIds: string[];
   preferredLanguage?: string;
+  defaultVoicePattern?: VoicePattern;
   whatsappReportsEnabled?: boolean;
   subscriptionTier?: 'free_trial' | 'standard_monthly' | 'family_term' | 'annual_vip';
   subscriptionExpiresAt?: string;
@@ -230,3 +237,6 @@ export interface CurriculumTopicSummary {
   lessonId: string;
   durationMinutes?: number;
 }
+
+export * from './types/index';
+

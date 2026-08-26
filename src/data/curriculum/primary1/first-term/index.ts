@@ -1,0 +1,21 @@
+import { PRIMARY_1_TERM_1_MATH } from './mathematics';
+import { PRIMARY_1_TERM_1_ENGLISH } from './english';
+import { PRIMARY_1_TERM_1_BASIC_SCIENCE } from './basic-science';
+import { PRIMARY_1_TERM_1_CREATIVE_ART } from './creative-art';
+import { PRIMARY_1_TERM_1_SOCIAL_STUDIES } from './social-studies';
+
+export {
+  PRIMARY_1_TERM_1_MATH,
+  PRIMARY_1_TERM_1_ENGLISH,
+  PRIMARY_1_TERM_1_BASIC_SCIENCE,
+  PRIMARY_1_TERM_1_CREATIVE_ART,
+  PRIMARY_1_TERM_1_SOCIAL_STUDIES,
+};
+
+export const ALL_PRIMARY_1_TERM_1_LESSONS = [
+  ...PRIMARY_1_TERM_1_MATH,
+  ...PRIMARY_1_TERM_1_ENGLISH,
+  ...PRIMARY_1_TERM_1_BASIC_SCIENCE,
+  ...PRIMARY_1_TERM_1_CREATIVE_ART,
+  ...PRIMARY_1_TERM_1_SOCIAL_STUDIES,
+];
