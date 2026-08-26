@@ -62,6 +62,7 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
       `Hello ${pupil.name}! I am ${newTeacher.name}. I am so happy to be your home teacher today. Let us learn together!`,
       {
         teacherId,
+        voicePattern: pupil.voicePattern || 'nigerian',
         gender: newTeacher.voiceGender,
         pitch: newTeacher.voicePitch,
         rate: newTeacher.voiceRate,
@@ -261,6 +262,7 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
                     onClick={() => {
                       speechService.speak(`Good morning ${pupil.name}! I am ${teacher.name}. Today we are going to explore ${todaysLesson?.topic || 'our primary lesson'} together step by step!`, {
                         teacherId: pupil.selectedTeacherId,
+                        voicePattern: pupil.voicePattern || 'nigerian',
                         gender: teacher.voiceGender,
                         pitch: teacher.voicePitch,
                         rate: teacher.voiceRate,

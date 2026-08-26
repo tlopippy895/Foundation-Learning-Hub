@@ -102,6 +102,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     setIsSpeakingPhase(true);
     speechService.speak(text, {
       teacherId: selectedTeacherId,
+      voicePattern: pupil.voicePattern || 'nigerian',
       gender: teacher.voiceGender,
       pitch: teacher.voicePitch,
       rate: teacher.voiceRate,
