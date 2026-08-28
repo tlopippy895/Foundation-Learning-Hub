@@ -424,6 +424,18 @@ export type TeacherId = 'teacher_funmi' | 'teacher_amaka' | 'teacher_tunde';
 
 export type VoicePattern = 'nigerian' | 'phonics';
 
+export interface TeacherTonePattern {
+  name: string;
+  badge: string;
+  description: string;
+  sampleScript: string;
+  pitch: number;
+  rate: number;
+  locale: string;
+  accent: string;
+  encouragements: string[];
+}
+
 export interface TeacherProfile {
   id: TeacherId;
   name: string;
@@ -446,6 +458,8 @@ export interface TeacherProfile {
   voiceAccent?: string;
   voiceLocale?: string;
   voiceDescription?: string;
+  nigerianPattern?: TeacherTonePattern;
+  phonicsPattern?: TeacherTonePattern;
 }
 
 export type TeachingAidType =

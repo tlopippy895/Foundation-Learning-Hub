@@ -45,6 +45,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [activeTeacherPreview, setActiveTeacherPreview] = useState<TeacherId>('teacher_funmi');
   const [selectedClassTab, setSelectedClassTab] = useState<string>('Primary 1');
   const [speakingTeacherId, setSpeakingTeacherId] = useState<TeacherId | null>(null);
+  const [teacherPreviewTones, setTeacherPreviewTones] = useState<Record<TeacherId, VoicePattern>>({
+    teacher_funmi: 'nigerian',
+    teacher_amaka: 'nigerian',
+    teacher_tunde: 'nigerian',
+  });
 
   // Subscribe to speech controller state
   useEffect(() => {
@@ -58,7 +63,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return () => unsub();
   }, []);
 
-  const playTeacherSample = (teacherId: TeacherId) => {
+  const playTeacherSample = (teacherId: TeacherId, forcedPattern?: VoicePattern) => {
+    const pattern = forcedPattern || teacherPreviewTones[teacherId] || 'nigerian';
     if (speakingTeacherId === teacherId) {
       speechService.stop();
       return;
@@ -66,11 +72,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
     setActiveTeacherPreview(teacherId);
     const teacher = TEACHERS[teacherId];
-    speechService.speak(teacher.introduction, {
+    const script =
+      pattern === 'phonics'
+        ? teacher.phonicsPattern?.sampleScript || teacher.introduction
+        : teacher.nigerianPattern?.sampleScript || teacher.introduction;
+
+    const pitch =
+      pattern === 'phonics'
+        ? teacher.phonicsPattern?.pitch || teacher.voicePitch
+        : teacher.nigerianPattern?.pitch || teacher.voicePitch;
+
+    const rate =
+      pattern === 'phonics'
+        ? teacher.phonicsPattern?.rate || teacher.voiceRate
+        : teacher.nigerianPattern?.rate || teacher.voiceRate;
+
+    speechService.speak(script, {
       teacherId,
+      voicePattern: pattern,
       gender: teacher.voiceGender,
-      pitch: teacher.voicePitch,
-      rate: teacher.voiceRate,
+      pitch,
+      rate,
       onStart: () => setSpeakingTeacherId(teacherId),
       onEnd: () => setSpeakingTeacherId(null),
       onError: () => setSpeakingTeacherId(null),
@@ -256,24 +278,29 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 4. REALISTIC NIGERIAN TEACHERS SHOWCASE */}
+      {/* 4. REALISTIC NIGERIAN TEACHERS SHOWCASE (Dual Tone Patterns) */}
       <section className="bg-white py-16 px-4 sm:px-8 border-y-2 border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto space-y-12">
+        <div className="max-w-7xl mx-auto space-y-10">
           <div className="text-center space-y-3 max-w-3xl mx-auto">
-            <div className="text-xs font-black text-[#008751] uppercase tracking-widest">
-              Realistic Primary Educators
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-xs font-black text-[#008751] uppercase tracking-widest">
+                Two Voice Patterns Available
+              </span>
+              <span className="text-[10px] font-black uppercase bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                Parent Choice • Change Anytime
+              </span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-[#1A202C]">
               Meet Your Child's Dedicated AI Home Teachers
             </h2>
             <p className="text-sm sm:text-base text-gray-600 font-medium">
-              Every child learns differently. Our teachers use clear Nigerian English, everyday cultural examples (Naira, Agege bread, mangoes), and never move forward until understanding is proven.
+              Every teacher can speak in two distinct styles: the <strong>Nigerian Primary Teacher Tone</strong> (warm, maternal, and culturally grounded with Naira & market examples) or the <strong>Phonics Tone</strong> (crystal-clear Received Pronunciation for pure reading & sound isolation). <em>Parents pick the one they prefer for their child and can change it anytime.</em>
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Teacher Funmi */}
-            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-emerald-500 shadow-md flex flex-col justify-between space-y-4 hover:shadow-xl transition-all">
+            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-emerald-500 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
               <div className="space-y-4">
                 <div className="w-32 h-40 rounded-2xl overflow-hidden shadow-md border-3 border-emerald-500 mx-auto bg-emerald-100">
                   <img
@@ -290,13 +317,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-xs text-gray-600 font-medium text-center leading-relaxed">
                   "{TEACHERS.teacher_funmi.tagline}"
                 </p>
+
+                {/* Tone Selector for Teacher Funmi */}
+                <div className="p-2.5 bg-white/90 rounded-2xl border border-emerald-200 space-y-2">
+                  <div className="text-[10px] font-black text-gray-600 uppercase tracking-wider text-center">
+                    Sample Talking Style
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_funmi: 'nigerian' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_funmi === 'nigerian'
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🇳🇬</span>
+                      <span>Nigerian Tone</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_funmi: 'phonics' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_funmi === 'phonics'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🔤</span>
+                      <span>Phonics Tone</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-gray-500 italic text-center">
+                    {teacherPreviewTones.teacher_funmi === 'nigerian'
+                      ? 'Warm maternal Nigerian classroom accent with "Ehen!" & everyday examples'
+                      : 'Crisp British RP phoneme isolation & clear vowel sounds'}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-200 flex flex-col gap-2">
+              <div className="pt-2 border-t border-gray-200 flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => playTeacherSample('teacher_funmi')}
-                  className={`w-full py-2 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+                  className={`w-full py-2.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                     speakingTeacherId === 'teacher_funmi'
                       ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-300'
                       : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
@@ -310,18 +375,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4 text-emerald-700" />
-                      <span>Hear Voice Sample</span>
+                      <span>
+                        Hear {teacherPreviewTones.teacher_funmi === 'nigerian' ? 'Nigerian Tone' : 'Phonics Tone'}
+                      </span>
                     </>
                   )}
                 </button>
-                <div className="text-[10px] text-center text-gray-500 font-bold">
-                  Warm • Maternal • Step-by-Step Clarity
-                </div>
               </div>
             </div>
 
             {/* Teacher Amaka */}
-            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-amber-500 shadow-md flex flex-col justify-between space-y-4 hover:shadow-xl transition-all">
+            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-amber-500 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
               <div className="space-y-4">
                 <div className="w-32 h-40 rounded-2xl overflow-hidden shadow-md border-3 border-amber-500 mx-auto bg-amber-100">
                   <img
@@ -338,13 +402,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-xs text-gray-600 font-medium text-center leading-relaxed">
                   "{TEACHERS.teacher_amaka.tagline}"
                 </p>
+
+                {/* Tone Selector for Teacher Amaka */}
+                <div className="p-2.5 bg-white/90 rounded-2xl border border-amber-200 space-y-2">
+                  <div className="text-[10px] font-black text-gray-600 uppercase tracking-wider text-center">
+                    Sample Talking Style
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_amaka: 'nigerian' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_amaka === 'nigerian'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🇳🇬</span>
+                      <span>Nigerian Tone</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_amaka: 'phonics' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_amaka === 'phonics'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🔤</span>
+                      <span>Phonics Tone</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-gray-500 italic text-center">
+                    {teacherPreviewTones.teacher_amaka === 'nigerian'
+                      ? 'Energetic, motherly math cadence with "Kedu!" and number celebrations'
+                      : 'Structured rhythmic enunciation with crisp consonant endings'}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-200 flex flex-col gap-2">
+              <div className="pt-2 border-t border-gray-200 flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => playTeacherSample('teacher_amaka')}
-                  className={`w-full py-2 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+                  className={`w-full py-2.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                     speakingTeacherId === 'teacher_amaka'
                       ? 'bg-amber-600 text-white border-amber-700 ring-2 ring-amber-300'
                       : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300'
@@ -358,18 +460,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4 text-amber-700" />
-                      <span>Hear Voice Sample</span>
+                      <span>
+                        Hear {teacherPreviewTones.teacher_amaka === 'nigerian' ? 'Nigerian Tone' : 'Phonics Tone'}
+                      </span>
                     </>
                   )}
                 </button>
-                <div className="text-[10px] text-center text-gray-500 font-bold">
-                  Energetic • Math Visualizer • Encouraging
-                </div>
               </div>
             </div>
 
             {/* Teacher Tunde */}
-            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-teal-600 shadow-md flex flex-col justify-between space-y-4 hover:shadow-xl transition-all">
+            <div className="bg-[#FDFCF0] rounded-3xl p-6 border-2 border-teal-600 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
               <div className="space-y-4">
                 <div className="w-32 h-40 rounded-2xl overflow-hidden shadow-md border-3 border-teal-500 mx-auto bg-teal-100">
                   <img
@@ -386,13 +487,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-xs text-gray-600 font-medium text-center leading-relaxed">
                   "{TEACHERS.teacher_tunde.tagline}"
                 </p>
+
+                {/* Tone Selector for Teacher Tunde */}
+                <div className="p-2.5 bg-white/90 rounded-2xl border border-teal-200 space-y-2">
+                  <div className="text-[10px] font-black text-gray-600 uppercase tracking-wider text-center">
+                    Sample Talking Style
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_tunde: 'nigerian' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_tunde === 'nigerian'
+                          ? 'bg-teal-700 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🇳🇬</span>
+                      <span>Nigerian Tone</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTeacherPreviewTones(prev => ({ ...prev, teacher_tunde: 'phonics' }))}
+                      className={`py-1.5 px-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                        teacherPreviewTones.teacher_tunde === 'phonics'
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>🔤</span>
+                      <span>Phonics Tone</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-gray-500 italic text-center">
+                    {teacherPreviewTones.teacher_tunde === 'nigerian'
+                      ? 'Calm baritone Nigerian male teacher voice with "Bawo ni" & steady mastery'
+                      : 'Resonant British phonics modeling with clear word family endings'}
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-gray-200 flex flex-col gap-2">
+              <div className="pt-2 border-t border-gray-200 flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => playTeacherSample('teacher_tunde')}
-                  className={`w-full py-2 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
+                  className={`w-full py-2.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                     speakingTeacherId === 'teacher_tunde'
                       ? 'bg-teal-700 text-white border-teal-800 ring-2 ring-teal-300'
                       : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-300'
@@ -406,13 +545,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4 text-teal-700" />
-                      <span>Hear Voice Sample</span>
+                      <span>
+                        Hear {teacherPreviewTones.teacher_tunde === 'nigerian' ? 'Nigerian Tone' : 'Phonics Tone'}
+                      </span>
                     </>
                   )}
                 </button>
-                <div className="text-[10px] text-center text-gray-500 font-bold">
-                  Methodical • Phonics & Grammar Lead • Calm Baritone
-                </div>
               </div>
             </div>
           </div>

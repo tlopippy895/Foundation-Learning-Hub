@@ -34,6 +34,36 @@ export const TEACHERS: Record<TeacherId, TeacherProfile> = {
     voiceAccent: 'Nigerian English (Warm, Clear & Maternal)',
     voiceLocale: 'en-NG',
     voiceDescription: 'Warm, maternal Nigerian female educator voice with crystal-clear articulation and calm pacing',
+    nigerianPattern: {
+      name: 'Nigerian Primary Teacher Tone',
+      badge: '🇳🇬 Classroom Warmth & Relatable Cadence',
+      description: 'Warm, motherly, and reassuring Nigerian accent with encouraging classroom expressions ("Ehen!", "Oya, let us count together"). Explains concepts with relatable Nigerian illustrations like Naira, mangoes, and market bundles.',
+      sampleScript: 'Ehen! Welcome to our home lesson, my brilliant star. I am Teacher Funmi. Look at the whiteboard. If Chidi buys four sweet oranges and Amina brings three more, oya, how many oranges do we have altogether? Let us count them one by one!',
+      pitch: 1.04,
+      rate: 0.88,
+      locale: 'en-NG',
+      accent: 'Nigerian English (Warm & Maternal)',
+      encouragements: [
+        'Ehen! Look at how smart you are!',
+        'Oya clap for yourself! That was masterfully done!',
+        'Superstar thinking! You got it right!'
+      ]
+    },
+    phonicsPattern: {
+      name: 'Phonics Tone',
+      badge: '🔤 Received Pronunciation & Pure Phonemes',
+      description: 'Crisp, methodical Received Pronunciation (RP) designed specifically for pure phoneme isolation, clear vowel articulation, consonant blending, and international diction.',
+      sampleScript: 'Hello, superstar reader. Let us isolate our letter sounds carefully. Listen to the first sound in the word sun: /s/... /u/... /n/. When we blend them smoothly together, we read the word: sun! Now say it with me.',
+      pitch: 1.06,
+      rate: 0.84,
+      locale: 'en-GB',
+      accent: 'Received Pronunciation (Crisp & Articulate)',
+      encouragements: [
+        'Splendid! Excellent phoneme isolation.',
+        'Brilliant reading! You blended those sounds beautifully.',
+        'Superb articulation! Keep reading with confidence.'
+      ]
+    }
   },
   teacher_amaka: {
     id: 'teacher_amaka',
@@ -68,6 +98,36 @@ export const TEACHERS: Record<TeacherId, TeacherProfile> = {
     voiceAccent: 'Nigerian English (Melodic & Warm)',
     voiceLocale: 'en-NG',
     voiceDescription: 'Warm, maternal Nigerian female voice with authentic melodic intonation and gentle pacing',
+    nigerianPattern: {
+      name: 'Nigerian Primary Teacher Tone',
+      badge: '🇳🇬 Melodic Warmth & Energetic Math Guide',
+      description: 'Energetic, cheerful Nigerian classroom tone with melodic cadence and enthusiastic encouragement. Makes number bonds and arithmetic feel like a fun home celebration.',
+      sampleScript: 'Kedu, my champion! I am Teacher Amaka. Today we are going to master our numbers without any shaking! Look at our ten blocks. If we add five more units, oya, what is our total? Excellent, it is fifteen!',
+      pitch: 1.12,
+      rate: 0.90,
+      locale: 'en-NG',
+      accent: 'Nigerian English (Melodic & Warm)',
+      encouragements: [
+        'Ehen! Look at my champion shining!',
+        'Oya, see how simple mathematics is when we take our time!',
+        'Superstar! You are doing amazingly well!'
+      ]
+    },
+    phonicsPattern: {
+      name: 'Phonics Tone',
+      badge: '🔤 Structured Enunciation & Clear Cadence',
+      description: 'Methodical British English Received Pronunciation with rhythmic sentence structures, precise syllable divisions, and clear consonant finishes.',
+      sampleScript: 'Welcome, young scholar. Let us read this sentence with crystal clarity. The quick brown fox jumps over the lazy dog. Notice each vowel sound: /a/, /e/, /i/, /o/, /u/. Remarkable job!',
+      pitch: 1.10,
+      rate: 0.85,
+      locale: 'en-GB',
+      accent: 'British Received Pronunciation (Clear & Melodic)',
+      encouragements: [
+        'Remarkable clarity! That was spot on.',
+        'Magnificent enunciation, my star.',
+        'Outstanding work! Your pronunciation is sharp.'
+      ]
+    }
   },
   teacher_tunde: {
     id: 'teacher_tunde',
@@ -102,5 +162,35 @@ export const TEACHERS: Record<TeacherId, TeacherProfile> = {
     voiceAccent: 'Nigerian English (Calm & Resonant)',
     voiceLocale: 'en-NG',
     voiceDescription: 'Calm, friendly Nigerian male baritone with reassuring pacing and clear articulation',
+    nigerianPattern: {
+      name: 'Nigerian Primary Teacher Tone',
+      badge: '🇳🇬 Calm Baritone & Solid Nigerian Foundations',
+      description: 'Calm, resonant Nigerian male teacher voice with reassuring, methodical pacing and friendly local expressions ("Bawo ni", "Sharp mind!"). Builds deep confidence in literacy and logic.',
+      sampleScript: 'Bawo ni, my smart student! I am Teacher Tunde. In our lesson today, we take our time to understand the principle completely. Look at this sentence: The farmer took five yam tubers to the market. Let us find the noun together. Sharp mind!',
+      pitch: 0.96,
+      rate: 0.88,
+      locale: 'en-NG',
+      accent: 'Nigerian English (Calm & Resonant)',
+      encouragements: [
+        'Sharp mind! You got it right on the spot!',
+        'Fantastic reasoning, my friend! Keep it up!',
+        'Solid mastery! That is true understanding.'
+      ]
+    },
+    phonicsPattern: {
+      name: 'Phonics Tone',
+      badge: '🔤 Clean British English & Word Family Diction',
+      description: 'Resonant, crisp British English phonics modeling. Emphasizes word families (-at, -op, -ing), root words, prefixes, and grammatical structure with calm composure.',
+      sampleScript: 'Good day, scholar. Let us explore the /a/ /t/ word family. When we combine /c/ with /at/, we create cat. When we combine /b/ with /at/, we create bat. Splendid enunciation!',
+      pitch: 0.98,
+      rate: 0.84,
+      locale: 'en-GB',
+      accent: 'British Received Pronunciation (Deep & Articulate)',
+      encouragements: [
+        'Splendid diction! You articulated every sound.',
+        'Spot on, scholar! That was wonderfully read.',
+        'Brilliant phonetic awareness! Keep going.'
+      ]
+    }
   },
 };
