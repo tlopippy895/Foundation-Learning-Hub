@@ -62,7 +62,7 @@ export const CountersAid: React.FC<CountersAidProps> = ({
       case 'mango':
         return {
           emoji: '🥭',
-          photoUrl: '/images/teaching-aids/oranges.jpg',
+          photoUrl: '/images/teaching-aids/mangoes.jpg',
           name: 'Nigerian Ripe Mangoes',
           origin: 'Local Orchard',
         };

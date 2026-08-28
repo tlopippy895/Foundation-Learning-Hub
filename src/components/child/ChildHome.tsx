@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Play, RotateCcw, Award, BookOpen, Calculator, Sparkles, CheckCircle2, ChevronRight, Volume2, UserCheck } from 'lucide-react';
+import { Play, RotateCcw, Award, BookOpen, Calculator, Sparkles, CheckCircle2, ChevronRight, Volume2, UserCheck, Eye, Compass, Palette, Monitor, HeartHandshake } from 'lucide-react';
 import { Pupil, Lesson, SubjectName, PupilProgress, TeacherProfile, TeacherId } from '../../types';
 import { TEACHERS } from '../../data/teachers';
 import { TeacherAvatar } from '../common/TeacherAvatar';
 import { speechService } from '../../services/speech';
+import { NIGERIAN_CURRICULUM_SUBJECTS, CURRICULUM_CATALOG, SubjectMetadata } from '../../data/curriculumCatalog';
+import { INITIAL_LESSONS } from '../../data/curriculum';
 
 interface ChildHomeProps {
   pupil: Pupil;
@@ -25,13 +27,180 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
   onUpdateTeacher,
 }) => {
   const [selectedSubject, setSelectedSubject] = useState<SubjectName>('Mathematics');
+  const [subjectsList] = useState<SubjectMetadata[]>(() => {
+    const saved = localStorage.getItem('flh_custom_subjects_v1');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return NIGERIAN_CURRICULUM_SUBJECTS;
+  });
 
   const teacher: TeacherProfile = TEACHERS[pupil.selectedTeacherId] || TEACHERS.teacher_funmi;
 
   // Filter lessons for child's class and selected subject
   const availableLessons = lessons.filter(
-    (l) => l.classLevel === pupil.classLevel && l.subject === selectedSubject
+    (l) => l.classLevel === pupil.classLevel && l.subject.toLowerCase() === selectedSubject.toLowerCase()
   );
+
+  const activeSubjectMeta: SubjectMetadata =
+    subjectsList.find((s) => s.name.toLowerCase() === selectedSubject.toLowerCase()) ||
+    subjectsList[0] ||
+    NIGERIAN_CURRICULUM_SUBJECTS[0];
+
+  // Helper to get teaching aid image
+  const getTeachingAidImageForTopic = (subject: SubjectName, topic: string) => {
+    const lowerTopic = topic.toLowerCase();
+    if (lowerTopic.includes('orange') || lowerTopic.includes('fruit')) return '/images/teaching-aids/oranges.jpg';
+    if (lowerTopic.includes('mango')) return '/images/teaching-aids/mangoes.jpg';
+    if (lowerTopic.includes('bread') || lowerTopic.includes('fraction')) return '/images/teaching-aids/agege-bread.jpg';
+    if (lowerTopic.includes('naira') || lowerTopic.includes('currency') || lowerTopic.includes('money'))
+      return '/images/teaching-aids/naira-notes.jpg';
+    if (lowerTopic.includes('stick') || lowerTopic.includes('place value') || lowerTopic.includes('tens'))
+      return '/images/teaching-aids/counting-sticks.jpg';
+    if (lowerTopic.includes('card') || lowerTopic.includes('phonics') || lowerTopic.includes('vowel'))
+      return '/images/teaching-aids/number-cards.jpg';
+    return activeSubjectMeta.imageUrl || '/images/subjects/mathematics.jpg';
+  };
+
+  // Build combined available lessons
+  const catalogForSubject = CURRICULUM_CATALOG.filter(
+    (c) => c.classLevel === pupil.classLevel && c.subject === selectedSubject
+  );
+
+  const handleLaunchTopic = (lessonId: string, topicName: string, mode: 'full' | 'practice' = 'full') => {
+    let target = lessons.find((l) => l.id === lessonId) || INITIAL_LESSONS.find((l) => l.id === lessonId);
+    if (!target) {
+      target = {
+        id: lessonId,
+        classLevel: pupil.classLevel,
+        term: 1,
+        week: 1,
+        subject: selectedSubject,
+        topic: topicName,
+        subTopic: `Mastery with Nigerian Teaching Aids: ${topicName}`,
+        standardDurationMinutes: 45,
+        learningObjectives: [
+          `Understand ${topicName} thoroughly`,
+          `Use real Nigerian concrete aids and visual models`,
+          `Complete guided practice questions without fear`,
+          `Pass the 5-question mastery quiz with gold stars`,
+        ],
+        phases: {
+          welcome_revision: {
+            phase: 'welcome_revision',
+            phaseNumber: 1,
+            title: `Welcome & Quick Revision: ${topicName}`,
+            durationMinutes: 5,
+            teacherScript: `Hello ${pupil.name}! Welcome to ${topicName}. Today we will master this step by step. Are you ready? Let us begin!`,
+            keyPoints: [`Reviewing real-life examples`, `Activating active thinking`],
+            teachingAid: {
+              id: `aid_${lessonId}_w`,
+              type: 'counters',
+              title: `${topicName} Warm-Up`,
+              description: 'Click on learning items to begin!',
+              interactiveData: {
+                itemType: 'orange',
+                initialCount: 5,
+                targetCount: 5,
+                label: 'Warm-Up',
+              },
+            },
+          },
+          introduction: {
+            phase: 'introduction',
+            phaseNumber: 2,
+            title: `Nigerian Everyday Context: ${topicName}`,
+            durationMinutes: 10,
+            teacherScript: `In our everyday Nigerian life, we use ${topicName} constantly. Look at our teaching aid board.`,
+            keyPoints: [`Connecting to home and school life`, `Observing concrete aids`],
+            teachingAid: {
+              id: `aid_${lessonId}_intro`,
+              type: 'counters',
+              title: 'Classroom Aid',
+              description: 'Step-by-step observation',
+              interactiveData: {
+                itemType: 'orange',
+                initialCount: 8,
+                targetCount: 8,
+                label: 'Everyday Aid',
+              },
+            },
+          },
+          deep_explanation: {
+            phase: 'deep_explanation',
+            phaseNumber: 3,
+            title: `Deep Explanation & Step-by-Step Breakdown`,
+            durationMinutes: 15,
+            teacherScript: `Let us break down ${topicName} together. We solve problems slowly with clear steps. Mastery comes before speed!`,
+            keyPoints: [`Identify the core concept`, `Apply the rule step by step`],
+            whiteboardContent: {
+              diagramUrl: '/images/teaching-aids/counting-sticks.jpg',
+              notes: `Always double-check your steps. You are doing fantastic!`,
+            },
+          },
+          guided_practice: {
+            phase: 'guided_practice',
+            phaseNumber: 4,
+            title: `Guided Practice with Zero-Shame Hints`,
+            durationMinutes: 10,
+            teacherScript: `Now try this practice question, ${pupil.name}! If you need help, I am right here.`,
+            keyPoints: [`Hands-on practice`, `Zero-shame hints`],
+            practiceQuestions: [
+              {
+                id: `q_${lessonId}_1`,
+                prompt: `What is the best way to master ${topicName}?`,
+                options: [
+                  'Step-by-step practice with real examples',
+                  'Guessing quickly without thinking',
+                  'Skipping the lesson',
+                  'None of the above',
+                ],
+                correctOptionIndex: 0,
+                explanation: `Spot on! Step-by-step practice builds lasting mastery.`,
+                hint: `Remember: Teach for mastery before speed!`,
+              },
+            ],
+          },
+          continuous_assessment: {
+            phase: 'continuous_assessment',
+            phaseNumber: 5,
+            title: `Mastery Understanding Check`,
+            durationMinutes: 5,
+            teacherScript: `Great work! Now let us answer 2 quick quiz questions to earn your mastery stars!`,
+            assessmentQuestions: [
+              {
+                id: `aq_${lessonId}_1`,
+                question: `Why do we use concrete Nigerian teaching aids in ${topicName}?`,
+                options: [
+                  'To understand concepts deeply and clearly',
+                  'Just for decoration',
+                  'To rush through the lesson',
+                  'None of the above',
+                ],
+                correctOptionIndex: 0,
+                hint: 'Concrete objects help make learning clear and real!',
+                remedialExplanation: 'Teaching aids anchor abstract topics into real understanding.',
+              },
+            ],
+          },
+          remedial_summary: {
+            phase: 'remedial_summary',
+            phaseNumber: 6,
+            title: `Lesson Summary & Celebration`,
+            durationMinutes: 5,
+            teacherScript: `Congratulations ${pupil.name}! You did an excellent job mastering ${topicName} today!`,
+            celebrationEmoji: '🌟🌟🌟',
+            homePracticeTips: [
+              `Tell your family one exciting fact you learned today about ${topicName}.`,
+            ],
+          },
+        },
+      };
+    }
+    onStartLesson(target, mode);
+  };
 
   // Find today's recommended lesson (first unmastered or latest)
   const completedLessonIds = progress
@@ -177,8 +346,8 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur-xs p-2.5 rounded-2xl border border-white/20">
                 <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 border-2 border-[#FCD34D] shadow-xs">
                   <img
-                    src="/images/pupil-learning.jpg"
-                    alt="Nigerian Primary Pupil"
+                    src={pupil.avatarUrl || '/images/pupil-learning.jpg'}
+                    alt={pupil.name}
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
@@ -250,8 +419,17 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
                 <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full"></span>
               </div>
               <div className="flex-1">
-                <div className="bg-[#F3F4F6] border border-[#E2E8F0] inline-block px-3.5 py-1 rounded-full text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">
-                  {pupil.classLevel} • {todaysLesson?.subject || 'Curriculum'} • Week {todaysLesson?.week || 1}
+                <div className="flex items-center gap-2 flex-wrap mb-2">
+                  <span className="bg-[#F3F4F6] border border-[#E2E8F0] px-3.5 py-1 rounded-full text-xs font-bold text-gray-500 uppercase tracking-widest">
+                    {pupil.classLevel} • {todaysLesson?.subject || 'Curriculum'} • Week {todaysLesson?.week || 1}
+                  </span>
+                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-black border ${
+                    pupil.voicePattern === 'phonics'
+                      ? 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  }`}>
+                    {pupil.voicePattern === 'phonics' ? '🔤 Phonics Tone' : '🇳🇬 Normal Nigerian Teacher Tone'}
+                  </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-2xl sm:text-3xl font-black text-[#1A202C] tracking-tight">
@@ -283,11 +461,12 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
 
             {/* Today's Topic Highlight Box */}
             {todaysLesson ? (
-              <div className="bg-[#FFFBEB] border-2 border-dashed border-[#FCD34D] rounded-3xl p-6 sm:p-8 mb-6 sm:mb-8 text-center">
-                <div className="text-xs font-bold text-[#D97706] uppercase tracking-widest mb-2">
-                  Today's Featured Topic
+              <div className="bg-[#FFFBEB] border-2 border-dashed border-[#FCD34D] rounded-3xl p-5 sm:p-7 mb-6 sm:mb-8 text-center relative overflow-hidden">
+                <div className="text-xs font-black text-[#D97706] uppercase tracking-widest mb-2">
+                  {todaysLesson.subject} • Today's Featured Topic
                 </div>
-                <div className="text-2xl sm:text-4xl font-black text-[#92400E] mb-4 tracking-tight">
+
+                <div className="text-2xl sm:text-4xl font-black text-[#92400E] mb-3 tracking-tight">
                   {todaysLesson.topic}
                 </div>
                 <p className="text-sm text-[#92400E]/80 font-medium max-w-xl mx-auto mb-5">
@@ -518,10 +697,10 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
         </div>
 
         {/* Real Photo Aid Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
           {/* Sweet Oranges */}
           <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-amber-400 transition-all group flex flex-col justify-between">
-            <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-2.5 bg-amber-50">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-2 bg-amber-50">
               <img
                 src="/images/teaching-aids/oranges.jpg"
                 alt="Nigerian Sweet Oranges in Basket"
@@ -530,14 +709,30 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
               />
             </div>
             <div>
-              <div className="text-xs font-black text-[#1A202C]">Sweet Market Oranges</div>
-              <p className="text-[11px] text-gray-500 font-medium mt-0.5">Bodija / Mile 12 counting & addition</p>
+              <div className="text-xs font-black text-[#1A202C]">Sweet Oranges</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">Counting & addition</p>
+            </div>
+          </div>
+
+          {/* Ripe Mangoes */}
+          <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-amber-400 transition-all group flex flex-col justify-between">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-2 bg-amber-50">
+              <img
+                src="/images/teaching-aids/mangoes.jpg"
+                alt="Nigerian Ripe Mangoes"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div>
+              <div className="text-xs font-black text-[#1A202C]">Ripe Mangoes</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">Grouping & multiplication</p>
             </div>
           </div>
 
           {/* Agege Bread */}
           <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-amber-400 transition-all group flex flex-col justify-between">
-            <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-2.5 bg-amber-50">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-amber-200 mb-2 bg-amber-50">
               <img
                 src="/images/teaching-aids/agege-bread.jpg"
                 alt="Nigerian Agege Bread Loaf"
@@ -546,14 +741,14 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
               />
             </div>
             <div>
-              <div className="text-xs font-black text-[#1A202C]">Fresh Agege Bread</div>
-              <p className="text-[11px] text-gray-500 font-medium mt-0.5">Fractions, sharing & halves/quarters</p>
+              <div className="text-xs font-black text-[#1A202C]">Agege Bread</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">Fractions & halves</p>
             </div>
           </div>
 
           {/* Naira Notes */}
           <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-emerald-400 transition-all group flex flex-col justify-between">
-            <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden shadow-xs border border-emerald-200 mb-2.5 bg-emerald-50">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-emerald-200 mb-2 bg-emerald-50">
               <img
                 src="/images/teaching-aids/naira-notes.jpg"
                 alt="Nigerian Naira Currency Notes"
@@ -562,24 +757,40 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
               />
             </div>
             <div>
-              <div className="text-xs font-black text-[#1A202C]">Nigerian Naira Notes</div>
-              <p className="text-[11px] text-gray-500 font-medium mt-0.5">₦50, ₦100, ₦200 shopping & money</p>
+              <div className="text-xs font-black text-[#1A202C]">Naira Notes</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">₦50, ₦100, ₦200 money math</p>
             </div>
           </div>
 
-          {/* Nigerian Classroom & Study Table */}
-          <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-blue-400 transition-all group flex flex-col justify-between">
-            <div className="w-full h-28 sm:h-32 rounded-xl overflow-hidden shadow-xs border border-blue-200 mb-2.5 bg-blue-50">
+          {/* Counting Sticks */}
+          <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-emerald-400 transition-all group flex flex-col justify-between">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-emerald-200 mb-2 bg-emerald-50">
               <img
-                src="/images/nigerian-classroom.jpg"
-                alt="Nigerian Primary Classroom"
+                src="/images/teaching-aids/counting-sticks.jpg"
+                alt="Nigerian Primary Counting Sticks"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 referrerPolicy="no-referrer"
               />
             </div>
             <div>
-              <div className="text-xs font-black text-[#1A202C]">Classroom & Study Mat</div>
-              <p className="text-[11px] text-gray-500 font-medium mt-0.5">Quiet focus & board lessons</p>
+              <div className="text-xs font-black text-[#1A202C]">Counting Sticks</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">Bundles of 10s & Units</p>
+            </div>
+          </div>
+
+          {/* Number Flashcards */}
+          <div className="bg-[#FDFCF0] rounded-2xl p-3 border-2 border-[#E2E8F0] hover:border-blue-400 transition-all group flex flex-col justify-between">
+            <div className="w-full h-24 sm:h-28 rounded-xl overflow-hidden shadow-xs border border-blue-200 mb-2 bg-blue-50">
+              <img
+                src="/images/teaching-aids/number-cards.jpg"
+                alt="Primary Number Flashcards"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div>
+              <div className="text-xs font-black text-[#1A202C]">Number Cards</div>
+              <p className="text-[10px] text-gray-500 font-medium mt-0.5">Digits & dots matching</p>
             </div>
           </div>
         </div>
@@ -587,7 +798,7 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
 
       {/* Curriculum Lessons Section */}
       <div className="space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-black text-[#1A202C] tracking-tight">
               Curriculum Lessons ({pupil.classLevel})
@@ -597,119 +808,161 @@ export const ChildHome: React.FC<ChildHomeProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-2 bg-[#EDF2F7] p-1.5 rounded-2xl border border-[#E2E8F0]">
-              <button
-                onClick={() => setSelectedSubject('Mathematics')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
-                  selectedSubject === 'Mathematics'
-                    ? 'bg-[#008751] text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <Calculator className="w-4 h-4" />
-                <span>Mathematics</span>
-              </button>
+          {onBrowseCurriculum && (
+            <button
+              onClick={onBrowseCurriculum}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-black bg-white hover:bg-gray-50 text-[#008751] border-2 border-[#008751] transition-all cursor-pointer shadow-xs shrink-0"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Full Subject & Term Catalog</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
 
+        {/* All Subjects Horizontal Switcher */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+          {subjectsList.map((sub) => {
+            const isActive = selectedSubject.toLowerCase() === sub.name.toLowerCase();
+            return (
               <button
-                onClick={() => setSelectedSubject('English Language')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
-                  selectedSubject === 'English Language'
-                    ? 'bg-[#F59E0B] text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
+                key={sub.name}
+                onClick={() => setSelectedSubject(sub.name)}
+                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer whitespace-nowrap border-2 shrink-0 ${
+                  isActive
+                    ? 'bg-[#008751] text-white border-emerald-600 shadow-md scale-[1.02]'
+                    : 'bg-white text-gray-700 border-[#E2E8F0] hover:border-emerald-300'
                 }`}
               >
-                <BookOpen className="w-4 h-4" />
-                <span>English Language</span>
+                <span className="text-base">{sub.icon}</span>
+                <span>{sub.name}</span>
               </button>
+            );
+          })}
+        </div>
+
+        {/* Active Subject Context Bar */}
+        <div className="bg-gradient-to-r from-emerald-50 via-amber-50/50 to-white rounded-2xl p-4 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#008751] flex items-center justify-center text-xl border border-emerald-300 shrink-0">
+              {activeSubjectMeta.icon}
             </div>
-
-            {onBrowseCurriculum && (
-              <button
-                onClick={onBrowseCurriculum}
-                className="flex items-center gap-1.5 px-4 py-3 rounded-2xl text-xs font-black bg-white hover:bg-gray-50 text-[#008751] border-2 border-[#008751] transition-all cursor-pointer shadow-xs"
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-black text-[#1A202C]">{activeSubjectMeta.name}</h3>
+                <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">
+                  {activeSubjectMeta.code}
+                </span>
+              </div>
+              <p className="text-xs text-gray-600 line-clamp-1">{activeSubjectMeta.description}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {activeSubjectMeta.concreteAids.map((aid) => (
+              <span
+                key={aid}
+                className="text-[10px] font-bold bg-white text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-md shadow-2xs"
               >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Browse All Curriculum</span>
-              </button>
-            )}
+                {aid}
+              </span>
+            ))}
           </div>
         </div>
 
         {/* Lesson Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {availableLessons.map((lesson) => {
+          {(availableLessons.length > 0
+            ? availableLessons
+            : catalogForSubject.map((c) => ({
+                id: c.lessonId,
+                classLevel: c.classLevel,
+                term: (typeof c.term === 'number' ? c.term : 1) as 1 | 2 | 3,
+                week: c.week,
+                subject: c.subject,
+                topic: c.topic,
+                subTopic: `Mastery module with Nigerian concrete teaching aids`,
+                standardDurationMinutes: 45,
+                learningObjectives: [`Master key principles of ${c.topic}`],
+                phases: {} as any,
+              }))
+          ).map((lesson) => {
             const mastery = getLessonMasteryStatus(lesson.id);
+            const aidImg = getTeachingAidImageForTopic(selectedSubject, lesson.topic);
 
             return (
               <div
                 key={lesson.id}
-                className="bg-white rounded-3xl p-6 border-2 border-[#E2E8F0] hover:border-[#008751] shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-white rounded-3xl p-5 border-2 border-[#E2E8F0] hover:border-[#008751] shadow-sm hover:shadow-md transition-all flex flex-col justify-between group overflow-hidden"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-xs font-black px-3 py-1 rounded-xl bg-[#EDF2F7] text-[#2D3748] border border-[#E2E8F0]">
-                      WEEK {lesson.week}
-                    </span>
-
-                    {mastery === 'MASTERED' && (
-                      <span className="flex items-center gap-1 text-xs font-black text-[#008751] bg-emerald-50 border border-emerald-200 px-3 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> MASTERED
-                      </span>
-                    )}
-                    {mastery === 'DEVELOPING' && (
-                      <span className="text-xs font-black text-blue-700 bg-blue-50 border border-blue-200 px-3 py-0.5 rounded-full">
-                        DEVELOPING (70-79%)
-                      </span>
-                    )}
-                    {mastery === 'NEEDS_SUPPORT' && (
-                      <span className="text-xs font-black text-[#92400E] bg-[#FFFBEB] border border-[#FCD34D] px-3 py-0.5 rounded-full">
-                        NEEDS SUPPORT (50-69%)
-                      </span>
-                    )}
-                    {mastery === 'INTERVENTION_REQUIRED' && (
-                      <span className="text-xs font-black text-rose-800 bg-rose-50 border border-rose-200 px-3 py-0.5 rounded-full">
-                        RETEACH NEEDED (&lt;50%)
-                      </span>
-                    )}
-                    {!mastery && (
-                      <span className="text-xs font-semibold text-gray-400 bg-gray-50 border border-gray-200 px-3 py-0.5 rounded-full">
-                        Not Started
-                      </span>
-                    )}
+                  {/* Lesson Image Thumbnail Header */}
+                  <div className="w-full h-32 rounded-2xl overflow-hidden shadow-xs border border-gray-100 mb-3.5 relative bg-gray-50">
+                    <img
+                      src={aidImg}
+                      alt={lesson.topic}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/images/teaching-aids/oranges.jpg';
+                      }}
+                    />
+                    <div className="absolute top-2 left-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-black px-2.5 py-0.5 rounded-md">
+                      WEEK {lesson.week} • 45 MINS
+                    </div>
+                    <div className="absolute top-2 right-2">
+                      {mastery === 'MASTERED' ? (
+                        <span className="flex items-center gap-1 text-[10px] font-black text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shadow-xs">
+                          <CheckCircle2 className="w-3 h-3" /> MASTERED ⭐
+                        </span>
+                      ) : mastery === 'DEVELOPING' ? (
+                        <span className="text-[10px] font-black text-white bg-blue-600 px-2.5 py-0.5 rounded-full shadow-xs">
+                          DEVELOPING (75%)
+                        </span>
+                      ) : mastery === 'NEEDS_SUPPORT' ? (
+                        <span className="text-[10px] font-black text-amber-900 bg-amber-200 px-2.5 py-0.5 rounded-full shadow-xs">
+                          NEEDS SUPPORT
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-black text-gray-700 bg-white/90 px-2 py-0.5 rounded-full shadow-xs">
+                          Ready to Learn
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <h3 className="text-lg font-black text-[#1A202C] leading-snug">{lesson.topic}</h3>
-                  <p className="text-xs sm:text-sm text-gray-600 mt-1.5 line-clamp-2">
-                    {lesson.subTopic || lesson.learningObjectives[0]}
+                  <h3 className="text-lg font-black text-[#1A202C] leading-snug group-hover:text-[#008751] transition-colors">
+                    {lesson.topic}
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1 line-clamp-2">
+                    {lesson.subTopic || (lesson.learningObjectives && lesson.learningObjectives[0])}
                   </p>
 
                   {/* 6-Part Structure Preview Pill */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="text-[11px] bg-[#EDF2F7] text-gray-600 px-2.5 py-1 rounded-lg font-bold">
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    <span className="text-[10px] bg-[#EDF2F7] text-gray-600 px-2 py-0.5 rounded-md font-bold">
                       ⏱️ 45 Mins
                     </span>
-                    <span className="text-[11px] bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 rounded-lg font-bold border border-[#FDE68A]">
-                      🎨 Teaching Aids
+                    <span className="text-[10px] bg-[#FEF3C7] text-[#92400E] px-2 py-0.5 rounded-md font-bold border border-[#FDE68A]">
+                      🎨 Concrete Aids
                     </span>
-                    <span className="text-[11px] bg-emerald-50 text-[#008751] px-2.5 py-1 rounded-lg font-bold border border-emerald-200">
+                    <span className="text-[10px] bg-emerald-50 text-[#008751] px-2 py-0.5 rounded-md font-bold border border-emerald-200">
                       📝 5 Mastery Quiz
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
+                <div className="mt-4 pt-3.5 border-t border-[#E2E8F0] flex items-center justify-between gap-3">
                   <button
-                    onClick={() => onStartLesson(lesson, 'full')}
-                    className="flex-1 bg-[#008751] hover:bg-[#065F46] text-white font-black py-3 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
+                    onClick={() => handleLaunchTopic(lesson.id, lesson.topic, 'full')}
+                    className="flex-1 bg-[#008751] hover:bg-[#065F46] text-white font-black py-2.5 px-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
                   >
                     <span>{mastery ? 'Re-Attend Lesson' : 'Start Lesson'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
 
                   <button
-                    onClick={() => onStartLesson(lesson, 'practice')}
-                    className="bg-[#EDF2F7] hover:bg-[#E2E8F0] text-[#2D3748] font-bold py-3 px-4 rounded-2xl text-xs sm:text-sm transition-all cursor-pointer border border-[#E2E8F0]"
+                    onClick={() => handleLaunchTopic(lesson.id, lesson.topic, 'practice')}
+                    className="bg-[#EDF2F7] hover:bg-[#E2E8F0] text-[#2D3748] font-bold py-2.5 px-3.5 rounded-2xl text-xs transition-all cursor-pointer border border-[#E2E8F0]"
                     title="Jump straight to Guided Practice & Quiz"
                   >
                     Practice

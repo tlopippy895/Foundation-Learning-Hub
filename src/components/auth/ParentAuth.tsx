@@ -166,8 +166,13 @@ export const ParentAuth: React.FC<ParentAuthProps> = ({
       <div className="w-full max-w-xl bg-white rounded-3xl border-3 border-emerald-500 shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#008751] to-[#006038] text-white p-6 sm:p-8 text-center relative">
-          <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-white/30 text-2xl font-black">
-            👨‍👩‍👧‍👦
+          <div className="w-16 h-16 bg-white rounded-2xl p-1.5 flex items-center justify-center mx-auto mb-3 border-2 border-emerald-400/40 shadow-lg">
+            <img
+              src="/images/logo.png"
+              alt="Brightly Home Lesson"
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-white">Parent Portal</h2>
           <p className="text-emerald-100 text-xs sm:text-sm font-medium mt-1">
@@ -387,7 +392,7 @@ export const ParentAuth: React.FC<ParentAuthProps> = ({
                     >
                       {PRIMARY_CLASS_LEVELS.map((c) => (
                         <option key={c.level} value={c.level}>
-                          {c.level}
+                          [{c.code}] {c.level}
                         </option>
                       ))}
                     </select>

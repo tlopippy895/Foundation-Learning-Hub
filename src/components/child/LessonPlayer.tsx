@@ -145,22 +145,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       setGpFeedback({ isCorrect: true, message: msg });
       speakTeacherScript(msg);
     } else {
-      // Patient Remediation without "Wrong answer"
-      let remediation = question.patientRemediation;
-      try {
-        const aiRemediation = await getPatientRemediation({
-          teacherId: selectedTeacherId,
-          pupilName: pupil.name,
-          questionPrompt: question.prompt,
-          selectedAnswer: selectedOption?.text || '',
-          correctAnswer: question.options.find((o) => o.id === question.correctOptionId)?.text || '',
-          topic: lesson.topic,
-        });
-        if (aiRemediation) remediation = aiRemediation;
-      } catch (err) {
-        // Fallback to static patient remediation
-      }
-
+      // Immediate Patient Remediation without "Wrong answer"
+      const remediation = question.patientRemediation || 'Let us try this together step by step.';
       setGpFeedback({ isCorrect: false, message: remediation });
       speakTeacherScript(remediation);
     }
@@ -255,30 +241,30 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-8 py-6 space-y-6">
       {/* Top Header Strip with Lesson Info & 45-Minute Lesson Navigator */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#E2E8F0] shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-[#E2E8F0] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
             onClick={onExit}
-            className="p-2.5 rounded-2xl border-2 border-[#E2E8F0] bg-white hover:bg-gray-50 text-[#2D3748] transition-all cursor-pointer shadow-xs"
+            className="p-2.5 sm:p-3 rounded-2xl border-2 border-[#E2E8F0] bg-white hover:bg-gray-50 text-[#2D3748] transition-all cursor-pointer shadow-xs shrink-0 flex items-center justify-center"
             title="Back to Lessons"
           >
             <ChevronLeft className="w-5 h-5 text-[#008751]" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] sm:text-xs font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                 {lesson.subject} • Week {lesson.week}
               </span>
-              <span className="text-xs text-gray-500 font-bold">{lesson.classLevel}</span>
+              <span className="text-[11px] sm:text-xs text-gray-500 font-bold">{lesson.classLevel}</span>
             </div>
-            <h1 className="text-base sm:text-xl font-black text-[#1A202C] leading-tight mt-0.5">
+            <h1 className="text-base sm:text-xl font-black text-[#1A202C] leading-tight mt-0.5 line-clamp-1">
               {lesson.topic}
             </h1>
           </div>
         </div>
 
-        {/* 45-Minute Lesson Timeline Navigator */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
+        {/* 45-Minute Lesson Timeline Navigator - Horizontal Touch Swiper */}
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none py-1 -mx-1 px-1 touch-pan-x">
           {PHASES_ORDER.map((phaseKey, idx) => {
             const isActive = currentPhaseIndex === idx;
             const isCompleted = currentPhaseIndex > idx;
@@ -289,7 +275,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
                   setCurrentPhaseIndex(idx);
                   setTeacherCustomAnswer(null);
                 }}
-                className={`px-3 py-1.5 rounded-2xl text-xs font-black transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                className={`px-3 py-2 rounded-2xl text-xs font-black transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 min-h-[38px] ${
                   isActive
                     ? 'bg-[#008751] text-white shadow-xs ring-2 ring-emerald-600'
                     : isCompleted

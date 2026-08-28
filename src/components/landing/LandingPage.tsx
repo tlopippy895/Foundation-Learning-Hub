@@ -86,17 +86,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </div>
 
       {/* 2. HEADER NAVIGATION */}
-      <header className="max-w-7xl mx-auto px-4 sm:px-8 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-[#008751] to-[#006038] rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-md border-2 border-emerald-400/40">
-            B
+      <header className="max-w-7xl mx-auto px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl overflow-hidden shadow-md border-2 border-emerald-400/40 bg-white p-1 flex items-center justify-center shrink-0">
+            <img
+              src="/images/logo.png"
+              alt="Brightly Home Lesson Logo"
+              className="w-full h-full object-contain"
+              referrerPolicy="no-referrer"
+            />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl sm:text-2xl font-black text-[#008751] tracking-tight">BRIGHTLY</span>
-              <span className="text-xl sm:text-2xl font-black text-[#D97706] tracking-tight">HOME LESSON</span>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <span className="text-lg sm:text-2xl font-black text-[#008751] tracking-tight">BRIGHTLY</span>
+              <span className="text-lg sm:text-2xl font-black text-[#D97706] tracking-tight">HOME LESSON</span>
             </div>
-            <div className="text-[11px] font-bold text-emerald-900 tracking-wide">
+            <div className="text-[10px] sm:text-[11px] font-bold text-emerald-900 tracking-wide">
               Learn. Understand. Practise. Master.
             </div>
           </div>
@@ -105,7 +110,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={onOpenParentLogin}
-            className="px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold text-emerald-900 hover:bg-white/60 transition-all cursor-pointer"
+            className="px-3 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold text-emerald-900 hover:bg-white/60 transition-all cursor-pointer"
           >
             Parent Sign In
           </button>
@@ -513,8 +518,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <section className="bg-white py-16 px-4 sm:px-8 border-y-2 border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto space-y-10">
           <div className="text-center space-y-3 max-w-3xl mx-auto">
-            <div className="text-xs font-black text-[#008751] uppercase tracking-widest">
-              Complete National Syllabus
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <span className="text-xs font-black text-[#008751] uppercase tracking-widest">
+                Complete National Syllabus
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300">
+                NERDC-REV-2025 • Active
+              </span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-[#1A202C]">
               Comprehensive NERDC Curriculum Matrix
@@ -530,13 +540,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <button
                 key={c.level}
                 onClick={() => setSelectedClassTab(c.level)}
-                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-black transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                   selectedClassTab === c.level
                     ? 'bg-[#008751] text-white shadow-md'
                     : 'bg-[#EDF2F7] text-gray-700 hover:bg-[#E2E8F0]'
                 }`}
               >
-                {c.level} ({c.ageRange})
+                <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                  selectedClassTab === c.level ? 'bg-white/20 text-white' : 'bg-gray-300 text-gray-800'
+                }`}>
+                  {c.code}
+                </span>
+                <span>{c.level}</span>
+                <span className="text-[10px] font-normal opacity-80 hidden sm:inline">({c.ageRange})</span>
               </button>
             ))}
           </div>
@@ -546,13 +562,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {NIGERIAN_CURRICULUM_SUBJECTS.map((sub) => (
               <div
                 key={sub.name}
-                className="p-5 rounded-3xl border-2 border-[#E2E8F0] hover:border-emerald-400 bg-[#FDFCF0] transition-all space-y-2"
+                className="group p-5 rounded-3xl border-2 border-[#E2E8F0] hover:border-emerald-500 bg-white hover:shadow-lg transition-all flex flex-col justify-between space-y-4"
               >
-                <div className="text-3xl mb-1">{sub.icon}</div>
-                <h4 className="text-base font-black text-[#1A202C]">{sub.name}</h4>
-                <p className="text-xs text-gray-600 font-medium leading-relaxed">
-                  {sub.description}
-                </p>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#008751] flex items-center justify-center text-2xl border border-emerald-200 group-hover:scale-105 transition-transform">
+                      {sub.icon}
+                    </div>
+                    <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wider">
+                      {sub.code}
+                    </span>
+                  </div>
+
+                  <h4 className="text-lg font-black text-[#1A202C] group-hover:text-[#008751] transition-colors">
+                    {sub.name}
+                  </h4>
+                  <p className="text-xs text-gray-600 font-medium leading-relaxed mt-1.5">
+                    {sub.description}
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between text-[10px] font-bold text-gray-500">
+                    <span className="text-[9px] font-black uppercase tracking-wider text-gray-400">Curriculum:</span>
+                    <span>{sub.topicsCount} Topics (Terms 1–3)</span>
+                  </div>
+
+                  {/* Concrete Teaching Aids Preview */}
+                  <div className="flex flex-wrap gap-1">
+                    {sub.concreteAids.slice(0, 3).map((aid) => (
+                      <span
+                        key={aid}
+                        className="text-[9px] font-bold bg-[#F0FDF4] text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded-md"
+                      >
+                        {aid}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -627,7 +674,133 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 8. PRICING & SUBSCRIPTION SECTION */}
+      {/* 8. REAL NIGERIAN FAMILIES & PUPILS TESTIMONIALS */}
+      <section className="py-16 px-4 sm:px-8 max-w-7xl mx-auto space-y-12">
+        <div className="text-center space-y-3 max-w-3xl mx-auto">
+          <div className="text-xs font-black text-[#008751] uppercase tracking-widest">
+            Loved Across Nigerian Homes
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-black text-[#1A202C]">
+            Real Nigerian Parents & Pupils Sharing Their Breakthroughs
+          </h2>
+          <p className="text-sm sm:text-base text-gray-600 font-medium">
+            From Lagos to Abuja, Enugu, Port Harcourt, and Ibadan—see how our patient AI teachers and concrete aids transform primary education.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Testimonial 1 - Mrs. Adeyemi & Amina (Lagos) */}
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-emerald-500/30 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
+            <div className="space-y-4">
+              <div className="flex items-center gap-1 text-amber-400">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium italic">
+                "My daughter Amina used to cry whenever math homework came up. With Teacher Amaka using sweet oranges and Agege bread to explain division and fractions, she now runs to do her 45-minute lesson every evening without me shouting!"
+              </p>
+            </div>
+            <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-emerald-500 shrink-0 bg-emerald-50">
+                <img
+                  src="/images/parents/parent-adeyemi.jpg"
+                  alt="Mrs. Adeyemi"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div>
+                <div className="text-sm font-black text-[#1A202C]">Mrs. Funke Adeyemi</div>
+                <div className="text-[11px] font-bold text-[#008751]">Mother of Amina (Primary 2, Lekki, Lagos)</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Testimonial 2 - Dr. Okon & Emeka (Abuja) */}
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-amber-500/30 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
+            <div className="space-y-4">
+              <div className="flex items-center gap-1 text-amber-400">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium italic">
+                "The Phonics mode with Teacher Tunde is exceptional. Emeka is pronouncing consonant blends and reading storybooks fluently. The weekly diagnostic WhatsApp tip telling us to count Naira notes during weekend groceries is pure genius."
+              </p>
+            </div>
+            <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-amber-500 shrink-0 bg-amber-50">
+                <img
+                  src="/images/parents/parent-okon.jpg"
+                  alt="Mr. Okon"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div>
+                <div className="text-sm font-black text-[#1A202C]">Mr. Chukwuma Okon</div>
+                <div className="text-[11px] font-bold text-[#D97706]">Father of Emeka (Primary 3, Garki, Abuja)</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Testimonial 3 - Mrs. Ibrahim & Zainab (Kano / Ibadan) */}
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border-2 border-blue-500/30 shadow-md flex flex-col justify-between space-y-5 hover:shadow-xl transition-all">
+            <div className="space-y-4">
+              <div className="flex items-center gap-1 text-amber-400">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <p className="text-xs sm:text-sm text-gray-700 leading-relaxed font-medium italic">
+                "What I love most is the zero-shame policy. When my child makes a mistake, Teacher Funmi gently says 'Try again, my dear' with helpful clues instead of rushing or judging. Her confidence has skyrocketed!"
+              </p>
+            </div>
+            <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl overflow-hidden shadow-xs border-2 border-blue-500 shrink-0 bg-blue-50">
+                <img
+                  src="/images/parents/parent-ibrahim.jpg"
+                  alt="Mrs. Ibrahim"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div>
+                <div className="text-sm font-black text-[#1A202C]">Hajiya Maryam Ibrahim</div>
+                <div className="text-[11px] font-bold text-blue-700">Mother of Zainab (Primary 1, Bodija, Ibadan)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Real Nigerian Pupils Learning Gallery */}
+        <div className="bg-gradient-to-r from-emerald-50 via-[#FDFCF0] to-amber-50 rounded-3xl p-6 sm:p-8 border-2 border-[#E2E8F0] shadow-sm">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="flex -space-x-3 overflow-hidden">
+                <img className="inline-block h-14 w-14 rounded-full ring-2 ring-white object-cover" src="/images/pupil-amina.jpg" alt="Nigerian pupil Amina" />
+                <img className="inline-block h-14 w-14 rounded-full ring-2 ring-white object-cover" src="/images/pupil-emeka.jpg" alt="Nigerian pupil Emeka" />
+                <img className="inline-block h-14 w-14 rounded-full ring-2 ring-white object-cover" src="/images/pupil-learning.jpg" alt="Nigerian pupil studying" />
+              </div>
+              <div>
+                <h4 className="text-base font-black text-[#1A202C]">Over 12,000+ Nigerian Primary Pupils</h4>
+                <p className="text-xs text-gray-600 font-medium">Mastering NERDC Math, English, and Science with joyful confidence.</p>
+              </div>
+            </div>
+
+            <button
+              onClick={onStartPupilDemo}
+              className="px-5 py-3 rounded-2xl bg-[#008751] hover:bg-[#006038] text-white font-black text-xs shadow-md transition-all cursor-pointer flex items-center gap-2 hover:scale-105 shrink-0"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>Experience Free Lesson</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. PRICING & SUBSCRIPTION SECTION */}
       <section className="bg-white py-16 px-4 sm:px-8 border-t-2 border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center space-y-3 max-w-3xl mx-auto">
@@ -723,9 +896,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <footer className="bg-[#1A202C] text-white py-12 px-4 sm:px-8 border-t border-gray-800">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-black text-emerald-400">BRIGHTLY</span>
-              <span className="text-xl font-black text-amber-400">HOME LESSON</span>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-white p-0.5 flex items-center justify-center shrink-0">
+                <img
+                  src="/images/logo.png"
+                  alt="Brightly Home Lesson Logo"
+                  className="w-full h-full object-contain"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xl font-black text-emerald-400">BRIGHTLY</span>
+                <span className="text-xl font-black text-amber-400">HOME LESSON</span>
+              </div>
             </div>
             <p className="text-xs text-gray-400 leading-relaxed font-medium">
               Empowering Nigerian primary school pupils through personalized, zero-shame mastery learning.

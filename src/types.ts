@@ -1,5 +1,7 @@
 export type UserRole = 'pupil' | 'parent' | 'teacher' | 'admin';
 
+export type ClassCode = 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6';
+
 export type ClassLevel =
   | 'Primary 1'
   | 'Primary 2'
@@ -8,7 +10,323 @@ export type ClassLevel =
   | 'Primary 5'
   | 'Primary 6';
 
+export interface PrimaryGradeRecord {
+  id: number;
+  code: ClassCode;
+  name: ClassLevel;
+  ageRange?: string;
+  badge?: string;
+}
+
+export const PRIMARY_GRADES: PrimaryGradeRecord[] = [
+  { id: 1, code: 'P1', name: 'Primary 1', ageRange: '5 - 6 years', badge: 'Foundational Stage' },
+  { id: 2, code: 'P2', name: 'Primary 2', ageRange: '6 - 7 years', badge: 'Building Stage' },
+  { id: 3, code: 'P3', name: 'Primary 3', ageRange: '7 - 8 years', badge: 'Core Mastery' },
+  { id: 4, code: 'P4', name: 'Primary 4', ageRange: '8 - 9 years', badge: 'Intermediate Stage' },
+  { id: 5, code: 'P5', name: 'Primary 5', ageRange: '9 - 10 years', badge: 'Senior Preparatory' },
+  { id: 6, code: 'P6', name: 'Primary 6', ageRange: '10 - 11 years', badge: 'National Common Entrance' },
+];
+
+export function getClassLevelByCode(code: string): ClassLevel {
+  const normalized = code.trim().toUpperCase();
+  const found = PRIMARY_GRADES.find((g) => g.code === normalized);
+  if (found) return found.name;
+  if (normalized === '1' || normalized === 'PRIMARY 1' || normalized === 'PRIMARY1') return 'Primary 1';
+  if (normalized === '2' || normalized === 'PRIMARY 2' || normalized === 'PRIMARY2') return 'Primary 2';
+  if (normalized === '3' || normalized === 'PRIMARY 3' || normalized === 'PRIMARY3') return 'Primary 3';
+  if (normalized === '4' || normalized === 'PRIMARY 4' || normalized === 'PRIMARY4') return 'Primary 4';
+  if (normalized === '5' || normalized === 'PRIMARY 5' || normalized === 'PRIMARY5') return 'Primary 5';
+  if (normalized === '6' || normalized === 'PRIMARY 6' || normalized === 'PRIMARY6') return 'Primary 6';
+  return 'Primary 1';
+}
+
+export function getClassCodeByName(name: string): ClassCode {
+  const normalized = name.trim().toLowerCase();
+  const found = PRIMARY_GRADES.find((g) => g.name.toLowerCase() === normalized || g.code.toLowerCase() === normalized);
+  return found ? found.code : 'P1';
+}
+
+export function getGradeById(id: number | string): PrimaryGradeRecord {
+  const num = Number(id);
+  const found = PRIMARY_GRADES.find((g) => g.id === num);
+  return found || PRIMARY_GRADES[0];
+}
+
 export type TermName = 'First Term' | 'Second Term' | 'Third Term';
+
+export type TermNumber = 1 | 2 | 3;
+export type TermStatus = 'Active' | 'Upcoming' | 'Completed' | 'Archived';
+
+export interface AcademicTerm {
+  id: string;
+  name: TermName;
+  term_number: TermNumber;
+  class_id: ClassCode | string;
+  subject_id: string;
+  curriculum_version_id: CurriculumVersionCode | string;
+  start_date: string;
+  end_date: string;
+  status: TermStatus;
+  period?: string;
+}
+
+export const ACADEMIC_TERMS: AcademicTerm[] = [
+  {
+    id: 'term-1',
+    name: 'First Term',
+    term_number: 1,
+    class_id: 'P1',
+    subject_id: 'ALL',
+    curriculum_version_id: 'NERDC-REV-2025',
+    start_date: '2025-09-08',
+    end_date: '2025-12-12',
+    status: 'Completed',
+    period: 'September - December',
+  },
+  {
+    id: 'term-2',
+    name: 'Second Term',
+    term_number: 2,
+    class_id: 'P1',
+    subject_id: 'ALL',
+    curriculum_version_id: 'NERDC-REV-2025',
+    start_date: '2026-01-05',
+    end_date: '2026-04-03',
+    status: 'Active',
+    period: 'January - April',
+  },
+  {
+    id: 'term-3',
+    name: 'Third Term',
+    term_number: 3,
+    class_id: 'P1',
+    subject_id: 'ALL',
+    curriculum_version_id: 'NERDC-REV-2025',
+    start_date: '2026-04-27',
+    end_date: '2026-07-24',
+    status: 'Upcoming',
+    period: 'April - July',
+  },
+];
+
+export function getTermByNumber(termNumber: number): AcademicTerm {
+  const found = ACADEMIC_TERMS.find((t) => t.term_number === termNumber);
+  return found || ACADEMIC_TERMS[0];
+}
+
+export function getTermByName(name: string): AcademicTerm {
+  const normalized = name.trim().toLowerCase();
+  const found = ACADEMIC_TERMS.find((t) => t.name.toLowerCase() === normalized);
+  return found || ACADEMIC_TERMS[0];
+}
+
+export function getActiveTerm(): AcademicTerm {
+  const found = ACADEMIC_TERMS.find((t) => t.status === 'Active');
+  return found || ACADEMIC_TERMS[1];
+}
+
+export interface AcademicWeek {
+  week_number: number;
+  week_label: string;
+  start_date: string;
+  end_date: string;
+  is_revision_week: boolean;
+  is_assessment_week: boolean;
+  class_id?: string;
+  subject_id?: string;
+  term_number?: number;
+  topic_title?: string;
+}
+
+export type CurriculumWeek = AcademicWeek;
+
+export const PRIMARY_1_MATH_FIRST_TERM_WEEKS: AcademicWeek[] = [
+  {
+    week_number: 1,
+    week_label: 'Week 1',
+    start_date: '2025-09-08',
+    end_date: '2025-09-12',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Numbers and Numeration (1 to 20)',
+  },
+  {
+    week_number: 2,
+    week_label: 'Week 2',
+    start_date: '2025-09-15',
+    end_date: '2025-09-19',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Counting in 2s, 3s, 5s and 10s',
+  },
+  {
+    week_number: 3,
+    week_label: 'Week 3',
+    start_date: '2025-09-22',
+    end_date: '2025-09-26',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Place Value (Tens and Units)',
+  },
+  {
+    week_number: 4,
+    week_label: 'Week 4',
+    start_date: '2025-09-29',
+    end_date: '2025-10-03',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Basic Addition using Counting Objects (1 to 20)',
+  },
+  {
+    week_number: 5,
+    week_label: 'Week 5',
+    start_date: '2025-10-06',
+    end_date: '2025-10-10',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Subtraction using Concrete Objects & Cross-Outs',
+  },
+  {
+    week_number: 6,
+    week_label: 'Week 6',
+    start_date: '2025-10-13',
+    end_date: '2025-10-17',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Introduction to 2D Shapes: Circle, Triangle, Square & Rectangle',
+  },
+  {
+    week_number: 7,
+    week_label: 'Week 7',
+    start_date: '2025-10-20',
+    end_date: '2025-10-24',
+    is_revision_week: false,
+    is_assessment_week: true,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Mid-Term Assessment & Continuous Evaluation',
+  },
+  {
+    week_number: 8,
+    week_label: 'Week 8',
+    start_date: '2025-10-27',
+    end_date: '2025-10-31',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Comparing and Ordering Numbers (Greater than & Less than)',
+  },
+  {
+    week_number: 9,
+    week_label: 'Week 9',
+    start_date: '2025-11-03',
+    end_date: '2025-11-07',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Open Sentences & Missing Numbers in Addition',
+  },
+  {
+    week_number: 10,
+    week_label: 'Week 10',
+    start_date: '2025-11-10',
+    end_date: '2025-11-14',
+    is_revision_week: false,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Money: Identification of Nigerian Coins & Naira Notes',
+  },
+  {
+    week_number: 11,
+    week_label: 'Week 11',
+    start_date: '2025-11-17',
+    end_date: '2025-11-21',
+    is_revision_week: true,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Term Revision Part I: Numbers, Operations & Concrete Manipulatives',
+  },
+  {
+    week_number: 12,
+    week_label: 'Week 12',
+    start_date: '2025-11-24',
+    end_date: '2025-11-28',
+    is_revision_week: true,
+    is_assessment_week: false,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'Term Revision Part II: Shapes, Money & Problem Solving Drills',
+  },
+  {
+    week_number: 13,
+    week_label: 'Week 13',
+    start_date: '2025-12-01',
+    end_date: '2025-12-05',
+    is_revision_week: false,
+    is_assessment_week: true,
+    class_id: 'P1',
+    subject_id: 'MATH',
+    term_number: 1,
+    topic_title: 'End-of-Term Examination & Unified Mastery Assessment',
+  },
+];
+
+export function getWeeksForTerm(termNumber: number = 1): AcademicWeek[] {
+  if (termNumber === 1) {
+    return PRIMARY_1_MATH_FIRST_TERM_WEEKS;
+  }
+  const term = getTermByNumber(termNumber);
+  const start = new Date(term.start_date);
+  
+  return Array.from({ length: 13 }, (_, i) => {
+    const weekNum = i + 1;
+    const weekStart = new Date(start);
+    weekStart.setDate(start.getDate() + i * 7);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 4);
+
+    const isRevision = weekNum === 11 || weekNum === 12;
+    const isAssessment = weekNum === 7 || weekNum === 13;
+
+    return {
+      week_number: weekNum,
+      week_label: `Week ${weekNum}`,
+      start_date: weekStart.toISOString().split('T')[0],
+      end_date: weekEnd.toISOString().split('T')[0],
+      is_revision_week: isRevision,
+      is_assessment_week: isAssessment,
+      term_number: termNumber,
+    };
+  });
+}
 
 export type SubjectName =
   | 'Mathematics'
@@ -17,7 +335,79 @@ export type SubjectName =
   | 'Social Studies'
   | 'Creative Art'
   | 'Computer Studies'
-  | 'Religious Studies';
+  | 'Religious Studies'
+  | 'Civic Education'
+  | 'Agricultural Science'
+  | 'Home Economics'
+  | 'Physical & Health Education'
+  | string;
+
+export type CurriculumVersionCode = 'NERDC-REV-2025' | 'NERDC-OLD';
+export type CurriculumVersionStatus = 'Active' | 'Archived';
+
+export interface CurriculumVersion {
+  code: CurriculumVersionCode;
+  name: string;
+  status: CurriculumVersionStatus;
+  description?: string;
+  isDefault?: boolean;
+}
+
+export const CURRICULUM_VERSIONS: CurriculumVersion[] = [
+  {
+    code: 'NERDC-REV-2025',
+    name: 'Revised 9-Year Basic Education Curriculum',
+    status: 'Active',
+    description: 'Current national curriculum framework approved by the NERDC for Nigerian Primary schools.',
+    isDefault: true,
+  },
+  {
+    code: 'NERDC-OLD',
+    name: 'Previous Basic Education Curriculum',
+    status: 'Archived',
+    description: 'Prior edition of the 9-Year Basic Education Curriculum.',
+    isDefault: false,
+  },
+];
+
+export function getActiveCurriculumVersion(): CurriculumVersion {
+  return CURRICULUM_VERSIONS.find((v) => v.status === 'Active') || CURRICULUM_VERSIONS[0];
+}
+
+export function getCurriculumVersionByCode(code: string): CurriculumVersion {
+  const normalized = code.trim().toUpperCase();
+  const found = CURRICULUM_VERSIONS.find((v) => v.code === normalized);
+  return found || CURRICULUM_VERSIONS[0];
+}
+
+export interface GroqNerdcSyncStatus {
+  connected: boolean;
+  model: string;
+  provider: 'Groq Cloud' | 'Gemini Fallback' | 'Offline Ready';
+  latencyMs?: number;
+  lastSyncedAt?: string;
+  nerdcCurriculumVersion: string;
+  totalSubjects: number;
+  totalTopics: number;
+  aiEngineNote?: string;
+}
+
+export interface NerdcSubjectUpdatePayload {
+  name: string;
+  code: string;
+  icon: string;
+  themeColor: string;
+  description: string;
+  concreteAids: string[];
+  imageUrl?: string;
+  weeklyTopics?: {
+    term: 1 | 2 | 3;
+    week: number;
+    topic: string;
+    learningGoal: string;
+    nigerianAid: string;
+  }[];
+}
 
 export type MasteryStatus = 'MASTERED' | 'DEVELOPING' | 'NEEDS_SUPPORT' | 'INTERVENTION_REQUIRED';
 
@@ -118,16 +508,45 @@ export interface LessonPhaseContent {
 
 export interface Lesson {
   id: string;
+  // 1. Curriculum Version
+  curriculumVersion?: string; // e.g. "NERDC Revised 9-Year BEC"
+  // 2. Class Level
   classLevel: ClassLevel;
-  term: number | string; // 1, 2, 3 or 'First Term'
-  week: number;
+  // 3. Subject
   subject: SubjectName;
+  // 4. Term
+  term: number | string; // 1, 2, 3 or 'First Term'
+  // 5. Week
+  week: number;
+  // 6. Theme
+  theme?: string;
+  // 7. Topic
   topic: string;
+  // 8. Subtopic
   subTopic?: string;
+  subtopic?: string;
+  // 9. Learning Outcome
+  learningOutcome?: string;
   learningObjectives: string[];
+  // 10. Performance Objective
+  performanceObjectives?: string[];
+  // 11. Competencies
+  competencies?: string[];
+  // 12. Content
+  contentSummary?: string;
+  // 13. Learning Activities
+  learningActivities?: string[];
+  // 14. Teaching Resources
+  teachingResources?: string[];
+  // 15. 45-Minute Lesson
   phases: Partial<Record<LessonPhase, LessonPhaseContent>> & Record<string, any>;
-  assessmentQuestions: InteractiveQuestion[];
   standardDurationMinutes: number; // 45 minutes
+  // 16. Practice
+  practiceOverview?: string;
+  // 17. Assessment
+  assessmentQuestions: InteractiveQuestion[];
+  // 18. Mastery
+  masteryBenchmark?: string;
 }
 
 export type LearningSupportLevel =
@@ -229,13 +648,44 @@ export interface User {
 }
 
 export interface CurriculumTopicSummary {
-  week: number;
-  topic: string;
-  subject: SubjectName;
+  // 1. Curriculum Version
+  curriculumVersion?: string; // "NERDC Revised 9-Year BEC"
+  // 2. Class Level
   classLevel: ClassLevel;
+  // 3. Subject
+  subject: SubjectName;
+  // 4. Term
   term: number | string;
-  lessonId: string;
+  // 5. Week
+  week: number;
+  // 6. Theme
+  theme?: string;
+  // 7. Topic
+  topic: string;
+  // 8. Subtopic
+  subTopic?: string;
+  subtopic?: string;
+  // 9. Learning Outcome
+  learningOutcome?: string;
+  // 10. Performance Objective
+  performanceObjectives?: string[];
+  // 11. Competencies
+  competencies?: string[];
+  // 12. Content
+  contentSummary?: string;
+  // 13. Learning Activities
+  learningActivities?: string[];
+  // 14. Teaching Resources
+  teachingResources?: string[];
+  // 15. 45-Minute Lesson
   durationMinutes?: number;
+  lessonId: string;
+  // 16. Practice
+  practiceOverview?: string;
+  // 17. Assessment
+  assessmentCount?: number;
+  // 18. Mastery
+  masteryBenchmark?: string;
 }
 
 export * from './types/index';

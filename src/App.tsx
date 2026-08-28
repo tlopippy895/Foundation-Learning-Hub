@@ -88,6 +88,7 @@ export default function App() {
   };
 
   const handleUpdatePupilVoicePattern = (voicePattern: VoicePattern) => {
+    speechService.setVoicePattern(voicePattern);
     if (!activePupil) return;
     const updatedPupil: Pupil = {
       ...activePupil,
@@ -101,6 +102,9 @@ export default function App() {
   const handlePupilAdded = (newPupil: Pupil) => {
     setPupils((prev) => [...prev, newPupil]);
     setActivePupil(newPupil);
+    if (newPupil.voicePattern) {
+      speechService.setVoicePattern(newPupil.voicePattern);
+    }
   };
 
   const handleParentAuthSuccess = (profile: ParentProfile, newPupil?: Pupil) => {
@@ -129,9 +133,14 @@ export default function App() {
         }}
         activePupil={activePupil}
         pupils={pupils}
-        onSelectPupil={(pupil) => setActivePupil(pupil)}
+        onSelectPupil={(pupil) => {
+          setActivePupil(pupil);
+          speechService.setVoicePattern(pupil.voicePattern || 'nigerian');
+        }}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
+        voicePattern={activePupil?.voicePattern || 'nigerian'}
+        onToggleVoicePattern={handleUpdatePupilVoicePattern}
         onOpenPricing={() => setIsSubscriptionModalOpen(true)}
       />
 
@@ -170,6 +179,7 @@ export default function App() {
                 progress={progress}
                 onStartLesson={handleStartLesson}
                 onViewProgress={() => setChildView('progress_view')}
+                onBrowseCurriculum={() => setChildView('curriculum_browser')}
                 onUpdateTeacher={handleUpdatePupilTeacher}
               />
             )}
@@ -217,6 +227,7 @@ export default function App() {
             onUpdateTeacher={handleUpdatePupilTeacher}
             progress={progress}
             lessons={lessons}
+            onOpenPricing={() => setIsSubscriptionModalOpen(true)}
           />
         )}
 
@@ -236,6 +247,9 @@ export default function App() {
         isOpen={isSubscriptionModalOpen}
         onClose={() => setIsSubscriptionModalOpen(false)}
         parentEmail={parentProfile?.email || 'parent@example.com'}
+        parentName={parentProfile?.fullName || 'Mrs. Folashade Adeyemi'}
+        pupilName={activePupil?.name || 'Daniel Adeyemi'}
+        pupilClass={activePupil?.classLevel || 'Primary 1'}
         onSubscriptionSuccess={(plan) => {
           if (parentProfile) {
             setParentProfile({ ...parentProfile, subscriptionTier: 'family_term' });

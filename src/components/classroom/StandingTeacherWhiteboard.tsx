@@ -119,7 +119,45 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
 
   // Whiteboard drawing canvas
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+
+  // Resize canvas to match display size for crisp rendering on high-DPI screens and mobile
+  useEffect(() => {
+    const updateCanvasSize = () => {
+      const canvas = canvasRef.current;
+      const container = canvasContainerRef.current;
+      if (!canvas || !container) return;
+
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      // Maintain internal drawing buffer
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = canvas.width;
+      tempCanvas.height = canvas.height;
+      const tempCtx = tempCanvas.getContext('2d');
+      if (tempCtx && canvas.width > 0 && canvas.height > 0) {
+        tempCtx.drawImage(canvas, 0, 0);
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.scale(dpr, dpr);
+        if (tempCanvas.width > 0 && tempCanvas.height > 0) {
+          ctx.drawImage(tempCanvas, 0, 0, rect.width, rect.height);
+        }
+      }
+    };
+
+    updateCanvasSize();
+    window.addEventListener('resize', updateCanvasSize);
+    return () => window.removeEventListener('resize', updateCanvasSize);
+  }, [isDrawingMode]);
 
   // Auto-cycle laser pointer on key points during explanation
   useEffect(() => {
@@ -131,6 +169,19 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
     }
   }, [phaseContent]);
 
+  // Helper to get coordinates
+  const getCoordinates = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const clientX = 'touches' in e && e.touches.length > 0 ? e.touches[0].clientX : 'clientX' in e ? e.clientX : 0;
+    const clientY = 'touches' in e && e.touches.length > 0 ? e.touches[0].clientY : 'clientY' in e ? e.clientY : 0;
+    return {
+      x: clientX - rect.left,
+      y: clientY - rect.top,
+    };
+  };
+
   // Handle pupil drawing on whiteboard
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     if (!isDrawingMode) return;
@@ -139,11 +190,7 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    const { x, y } = getCoordinates(e);
 
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -161,11 +208,7 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    const { x, y } = getCoordinates(e);
 
     ctx.lineTo(x, y);
     ctx.stroke();
@@ -180,7 +223,8 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
   };
 
   const handleAskSubmit = async (e: React.FormEvent) => {
@@ -338,9 +382,9 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
 
                 {/* Audio Action Toolbar for the Child */}
                 <div className="mt-3 pt-2.5 border-t border-gray-200 flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-gray-500 flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-gray-600 flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-amber-500" />
-                    <span>Nigerian English Voice</span>
+                    <span>{pupil.voicePattern === 'phonics' ? '🔤 Phonics Tone' : '🇳🇬 Normal Nigerian Teacher Tone'}</span>
                   </span>
 
                   <div className="flex items-center gap-1.5">
@@ -534,14 +578,12 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
             </div>
 
             {/* Main Interactive Whiteboard Work Area */}
-            <div className="relative flex-1 space-y-4">
+            <div ref={canvasContainerRef} className="relative flex-1 space-y-4">
               
               {/* Optional Pupil Drawing Overlay Canvas */}
               {isDrawingMode && (
                 <canvas
                   ref={canvasRef}
-                  width={750}
-                  height={500}
                   onMouseDown={startDrawing}
                   onMouseMove={draw}
                   onMouseUp={stopDrawing}
@@ -822,14 +864,14 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
             </div>
 
             {/* Bottom Physical Marker Tray on Whiteboard */}
-            <div className="mt-4 pt-3 border-t-4 border-[#94A3B8] bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 rounded-b-2xl p-2 flex items-center justify-between text-xs text-gray-600">
+            <div className="mt-4 pt-3 border-t-4 border-[#94A3B8] bg-gradient-to-r from-slate-200 via-slate-100 to-slate-200 rounded-b-2xl p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs text-gray-600">
               <div className="flex items-center gap-2">
                 {/* Physical Dry-Erase Pens in Tray */}
-                <div className="flex items-center gap-1">
-                  <div className="w-8 h-2.5 rounded-full bg-blue-700 shadow-xs" title="Blue Dry-Erase Pen" />
-                  <div className="w-8 h-2.5 rounded-full bg-red-600 shadow-xs" title="Red Dry-Erase Pen" />
-                  <div className="w-8 h-2.5 rounded-full bg-emerald-600 shadow-xs" title="Green Dry-Erase Pen" />
-                  <div className="w-8 h-2.5 rounded-full bg-black shadow-xs" title="Black Dry-Erase Pen" />
+                <div className="flex items-center gap-1.5">
+                  <div className="w-7 sm:w-8 h-2.5 rounded-full bg-blue-700 shadow-xs" title="Blue Dry-Erase Pen" />
+                  <div className="w-7 sm:w-8 h-2.5 rounded-full bg-red-600 shadow-xs" title="Red Dry-Erase Pen" />
+                  <div className="w-7 sm:w-8 h-2.5 rounded-full bg-emerald-600 shadow-xs" title="Green Dry-Erase Pen" />
+                  <div className="w-7 sm:w-8 h-2.5 rounded-full bg-black shadow-xs" title="Black Dry-Erase Pen" />
                 </div>
                 {/* Board Duster / Eraser */}
                 <div className="bg-amber-800 text-amber-100 px-2 py-0.5 rounded text-[10px] font-bold shadow-xs flex items-center gap-1">
@@ -838,12 +880,12 @@ export const StandingTeacherWhiteboard: React.FC<StandingTeacherWhiteboardProps>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-[10px] font-bold text-gray-500">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] font-bold text-gray-500 flex-wrap">
                 <span className="text-[#008751] font-black">BRIGHTLY HOME LESSON</span>
-                <span>•</span>
-                <span className="font-extrabold text-emerald-800">Learn. Understand. Practice. Master.</span>
-                <span>•</span>
-                <span className="italic text-gray-600">"Teach for Mastery Before Speed"</span>
+                <span className="hidden xs:inline">•</span>
+                <span className="font-extrabold text-emerald-800 hidden xs:inline">Learn. Understand. Practice. Master.</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="italic text-gray-600 hidden md:inline">"Teach for Mastery Before Speed"</span>
               </div>
             </div>
           </div>

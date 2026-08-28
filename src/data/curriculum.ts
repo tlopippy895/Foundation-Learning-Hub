@@ -1624,6 +1624,7 @@ export const INITIAL_PUPILS = [
     selectedTeacherId: 'teacher_amaka' as const,
     voicePattern: 'nigerian' as const,
     avatarSeed: 'daniel',
+    avatarUrl: '/images/pupil-emeka.jpg',
     createdAt: '2026-08-01T10:00:00.000Z'
   },
   {
@@ -1636,6 +1637,7 @@ export const INITIAL_PUPILS = [
     selectedTeacherId: 'teacher_tunde' as const,
     voicePattern: 'phonics' as const,
     avatarSeed: 'chiamaka',
+    avatarUrl: '/images/pupil-amina.jpg',
     createdAt: '2026-08-05T14:30:00.000Z'
   }
 ];

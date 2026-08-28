@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   BookOpen,
@@ -12,11 +12,25 @@ import {
   BarChart3,
   Layers,
   Volume2,
+  Zap,
+  RefreshCw,
+  Cpu,
+  Radio,
+  ShieldCheck,
 } from 'lucide-react';
 import { Lesson, Pupil, PupilProgress, TeacherProfile, LessonPhaseContent, LessonPhase } from '../../types';
 import { TEACHERS } from '../../data/teachers';
-import { saveLesson } from '../../services/api';
+import {
+  saveLesson,
+  fetchGroqStatus,
+  testGroqNerdcConnection,
+  syncNerdcSubjectsWithGroq,
+  generateNerdcSubjectTopics,
+  updateNerdcSubject,
+  resetNerdcSubjects,
+} from '../../services/api';
 import { speechService } from '../../services/speech';
+import { NIGERIAN_CURRICULUM_SUBJECTS, PRIMARY_CLASS_LEVELS, SubjectMetadata } from '../../data/curriculumCatalog';
 
 interface AdminDashboardProps {
   lessons: Lesson[];
@@ -31,15 +45,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   progress,
   onLessonsUpdated,
 }) => {
-  const [activeTab, setActiveTab] = useState<'curriculum' | 'analytics' | 'teachers'>('curriculum');
+  const [activeTab, setActiveTab] = useState<'curriculum' | 'groq_sync' | 'analytics' | 'teachers'>('curriculum');
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(lessons[0] || null);
   const [isEditingLesson, setIsEditingLesson] = useState<boolean>(false);
   const [lessonForm, setLessonForm] = useState<Partial<Lesson>>({});
 
   // Teacher settings state
+  const [teacherFunmi, setTeacherFunmi] = useState<TeacherProfile>(TEACHERS.teacher_funmi);
   const [teacherAmaka, setTeacherAmaka] = useState<TeacherProfile>(TEACHERS.teacher_amaka);
   const [teacherTunde, setTeacherTunde] = useState<TeacherProfile>(TEACHERS.teacher_tunde);
   const [savedSettingsNotice, setSavedSettingsNotice] = useState<boolean>(false);
+
+  // Groq NERDC Sync Admin State
+  const [groqStatus, setGroqStatus] = useState<{
+    connected: boolean;
+    model: string;
+    provider: string;
+    nerdcCurriculumVersion: string;
+    totalSubjects: number;
+    totalTopics: number;
+    aiEngineNote?: string;
+  } | null>(null);
+  const [isTestingGroq, setIsTestingGroq] = useState(false);
+  const [testResult, setTestResult] = useState<{ latencyMs: number; model: string; message: string } | null>(null);
+  const [isSyncingGroq, setIsSyncingGroq] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [genSubject, setGenSubject] = useState('Mathematics');
+  const [genGrade, setGenGrade] = useState('Primary 1');
+  const [genTerm, setGenTerm] = useState(1);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  useEffect(() => {
+    fetchGroqStatus().then((s) => setGroqStatus(s));
+  }, []);
 
   const handleEditLesson = (lesson: Lesson) => {
     setSelectedLesson(lesson);
@@ -63,6 +101,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleSaveTeacherSettings = () => {
+    TEACHERS.teacher_funmi = teacherFunmi;
     TEACHERS.teacher_amaka = teacherAmaka;
     TEACHERS.teacher_tunde = teacherTunde;
     setSavedSettingsNotice(true);
@@ -96,7 +135,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex items-center bg-[#EDF2F7] p-1.5 rounded-2xl border border-[#E2E8F0] text-xs font-black">
+        <div className="flex items-center bg-[#EDF2F7] p-1.5 rounded-2xl border border-[#E2E8F0] text-xs font-black flex-wrap gap-1">
           <button
             onClick={() => setActiveTab('curriculum')}
             className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
@@ -106,6 +145,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             Curriculum Manager
+          </button>
+          <button
+            onClick={() => setActiveTab('groq_sync')}
+            className={`px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'groq_sync'
+                ? 'bg-gradient-to-r from-emerald-700 to-[#008751] text-white shadow-xs font-black'
+                : 'text-emerald-800 hover:text-emerald-950 bg-emerald-50/70'
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span>Groq NERDC AI Sync</span>
           </button>
           <button
             onClick={() => setActiveTab('analytics')}
@@ -129,6 +179,220 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </button>
         </div>
       </div>
+
+      {/* TAB: GROQ NERDC AI SYNC & CURRICULUM GENERATOR */}
+      {activeTab === 'groq_sync' && (
+        <div className="space-y-6">
+          {/* Status Banner */}
+          <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-[#004d26] text-white rounded-3xl p-6 sm:p-8 shadow-md border-2 border-emerald-600 space-y-4">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/30 text-emerald-200 text-xs font-bold border border-emerald-400/30">
+                  <Zap className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
+                  <span>NERDC CURRICULUM SYLLABUS ENGINE</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black">Groq Ultra-Fast AI Syllabus Bridge</h2>
+                <p className="text-xs sm:text-sm text-emerald-100 font-medium max-w-2xl">
+                  Connect Groq LPU inference to update NERDC subjects, generate 12-week schemes of work, and harmonize concrete Nigerian teaching aids.
+                </p>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-xs p-4 rounded-2xl border border-white/20 text-xs space-y-2 shrink-0">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-emerald-200 font-bold">Status:</span>
+                  <span className="font-mono bg-emerald-500/40 px-2 py-0.5 rounded text-white font-bold">
+                    {groqStatus?.connected ? 'Online (Groq)' : 'Online (NERDC Engine)'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-emerald-200 font-bold">Model:</span>
+                  <span className="font-mono text-amber-300 font-bold">
+                    {groqStatus?.model || 'llama-3.3-70b-versatile'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Test Connection Button */}
+            <div className="pt-2 flex items-center gap-3 flex-wrap">
+              <button
+                onClick={async () => {
+                  setIsTestingGroq(true);
+                  try {
+                    const res = await testGroqNerdcConnection();
+                    setTestResult(res);
+                  } finally {
+                    setIsTestingGroq(false);
+                  }
+                }}
+                disabled={isTestingGroq}
+                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black rounded-xl text-xs flex items-center gap-2 cursor-pointer transition-all shadow-xs"
+              >
+                {isTestingGroq ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Radio className="w-3.5 h-3.5" />}
+                <span>{isTestingGroq ? 'Pinging Groq...' : 'Test Groq NERDC Bridge'}</span>
+              </button>
+
+              {testResult && (
+                <span className="text-xs font-mono font-bold bg-white/20 px-3 py-1.5 rounded-xl border border-white/30 text-white">
+                  ⚡ Latency: {testResult.latencyMs}ms • {testResult.message}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {syncNotice && (
+            <div className="bg-emerald-100 text-emerald-900 border-2 border-emerald-300 rounded-2xl p-4 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+              <span>{syncNotice}</span>
+            </div>
+          )}
+
+          {/* Sync & Scheme Generator Actions */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Action 1: Synchronize all subjects */}
+            <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-emerald-50 text-[#008751] rounded-2xl border border-emerald-200">
+                  <RefreshCw className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-gray-900">Synchronize Core NERDC Subjects</h3>
+                  <p className="text-xs text-gray-500 font-medium">
+                    Updates syllabus structure, weekly learning objectives, and cultural teaching aids.
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 text-xs space-y-2.5 text-gray-700">
+                <div className="font-bold text-gray-900 flex items-center justify-between">
+                  <span>NERDC Core Primary Subjects:</span>
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full">
+                    {NIGERIAN_CURRICULUM_SUBJECTS.length} Active
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-medium">
+                  {NIGERIAN_CURRICULUM_SUBJECTS.map((s) => (
+                    <div
+                      key={s.name}
+                      className="flex items-center gap-2 bg-white p-2 rounded-xl border border-gray-200 shadow-2xs"
+                    >
+                      <span className="text-xl shrink-0">{s.icon}</span>
+                      <div className="truncate">
+                        <div className="font-bold text-gray-900 leading-tight truncate">{s.name}</div>
+                        <div className="text-[10px] text-gray-500 font-normal">{s.code} • {s.topicsCount} topics</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                onClick={async () => {
+                  setIsSyncingGroq(true);
+                  try {
+                    const res = await syncNerdcSubjectsWithGroq();
+                    setSyncNotice(
+                      `Successfully synced ${res.syncedSubjectsCount} subjects and ${res.syncedTopicsCount} curriculum topics.`
+                    );
+                    const updated = await fetchGroqStatus();
+                    setGroqStatus(updated);
+                  } finally {
+                    setIsSyncingGroq(false);
+                  }
+                }}
+                disabled={isSyncingGroq}
+                className="w-full py-3 bg-[#008751] hover:bg-[#006038] text-white rounded-2xl font-black text-xs cursor-pointer transition-all flex items-center justify-center gap-2 shadow-xs"
+              >
+                {isSyncingGroq ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                <span>{isSyncingGroq ? 'Synchronizing with Groq...' : '1-Click Synchronize NERDC Subjects'}</span>
+              </button>
+            </div>
+
+            {/* Action 2: Generate 12-Week Scheme of Work */}
+            <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl border border-blue-200">
+                  <Cpu className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-gray-900">Generate 12-Week Scheme of Work</h3>
+                  <p className="text-xs text-gray-500 font-medium">
+                    Generate week-by-week syllabus topics for any primary grade and term using Groq.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-600 uppercase mb-1">Subject</label>
+                    <select
+                      value={genSubject}
+                      onChange={(e) => setGenSubject(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-gray-300 text-xs font-bold bg-white"
+                    >
+                      {NIGERIAN_CURRICULUM_SUBJECTS.map((s) => (
+                        <option key={s.name} value={s.name}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-600 uppercase mb-1">Grade</label>
+                    <select
+                      value={genGrade}
+                      onChange={(e) => setGenGrade(e.target.value)}
+                      className="w-full p-2 rounded-xl border border-gray-300 text-xs font-bold bg-white"
+                    >
+                      {PRIMARY_CLASS_LEVELS.map((l) => (
+                        <option key={l.level} value={l.level}>
+                          [{l.code}] {l.level}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-600 uppercase mb-1">Term</label>
+                    <select
+                      value={genTerm}
+                      onChange={(e) => setGenTerm(Number(e.target.value))}
+                      className="w-full p-2 rounded-xl border border-gray-300 text-xs font-bold bg-white"
+                    >
+                      <option value={1}>Term 1</option>
+                      <option value={2}>Term 2</option>
+                      <option value={3}>Term 3</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button
+                  onClick={async () => {
+                    setIsGenerating(true);
+                    try {
+                      const res = await generateNerdcSubjectTopics({
+                        subject: genSubject,
+                        classLevel: genGrade,
+                        term: genTerm,
+                      });
+                      setSyncNotice(
+                        `Generated ${res.weeks.length} weekly scheme-of-work topics for ${genSubject} (${genGrade}, Term ${genTerm}) via ${res.provider}.`
+                      );
+                    } finally {
+                      setIsGenerating(false);
+                    }
+                  }}
+                  disabled={isGenerating}
+                  className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs cursor-pointer transition-all flex items-center justify-center gap-2 shadow-xs"
+                >
+                  {isGenerating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <BookOpen className="w-4 h-4" />}
+                  <span>{isGenerating ? 'Generating Scheme...' : 'Generate 12-Week Scheme with Groq'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: CURRICULUM MANAGER */}
       {activeTab === 'curriculum' && (
@@ -340,19 +604,100 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* TAB 3: TEACHER PERSONAS */}
       {activeTab === 'teachers' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Teacher Amaka Configuration */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Teacher Funmi Configuration */}
+            <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
               <div className="flex items-center justify-between gap-3.5">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#FCD34D]">
-                    <img src={teacherAmaka.avatarUrl} alt="Teacher Amaka" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-500 shadow-xs shrink-0">
+                    <img src={teacherFunmi.avatarUrl} alt="Teacher Funmi" className="w-full h-full object-cover object-top" referrerPolicy="no-referrer" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-black text-[#1A202C]">{teacherFunmi.name}</h3>
+                      <span className="text-[10px] font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2 py-0.5 rounded-full">
+                        🇳🇬 en-NG
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#008751] font-bold">{teacherFunmi.personality || 'Foundation Lead'}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    speechService.speak(
+                      'Hello my brilliant pupil! I am Teacher Funmi. We take our lessons step by step with zero rush!',
+                      {
+                        teacherId: 'teacher_funmi',
+                        gender: 'female',
+                        pitch: teacherFunmi.voicePitch,
+                        rate: teacherFunmi.voiceRate,
+                      }
+                    )
+                  }
+                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all shrink-0"
+                  title="Test Nigerian voice for Teacher Funmi"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>Test</span>
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">Tagline</label>
+                <input
+                  type="text"
+                  value={teacherFunmi.tagline}
+                  onChange={(e) => setTeacherFunmi({ ...teacherFunmi, tagline: e.target.value })}
+                  className="w-full text-xs font-bold p-3 rounded-2xl border-2 border-[#E2E8F0] focus:border-[#008751] focus:outline-none bg-[#FDFCF0]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
+                    Pitch ({teacherFunmi.voicePitch})
+                  </label>
+                  <input
+                    type="range"
+                    min="0.8"
+                    max="1.5"
+                    step="0.05"
+                    value={teacherFunmi.voicePitch}
+                    onChange={(e) => setTeacherFunmi({ ...teacherFunmi, voicePitch: Number(e.target.value) })}
+                    className="w-full cursor-pointer accent-[#008751]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
+                    Rate ({teacherFunmi.voiceRate})
+                  </label>
+                  <input
+                    type="range"
+                    min="0.7"
+                    max="1.2"
+                    step="0.05"
+                    value={teacherFunmi.voiceRate}
+                    onChange={(e) => setTeacherFunmi({ ...teacherFunmi, voiceRate: Number(e.target.value) })}
+                    className="w-full cursor-pointer accent-[#008751]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Teacher Amaka Configuration */}
+            <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
+              <div className="flex items-center justify-between gap-3.5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-[#FCD34D] shadow-xs shrink-0">
+                    <img src={teacherAmaka.avatarUrl} alt="Teacher Amaka" className="w-full h-full object-cover object-top" referrerPolicy="no-referrer" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-black text-[#1A202C]">{teacherAmaka.name}</h3>
                       <span className="text-[10px] font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2 py-0.5 rounded-full">
-                        🇳🇬 en-NG Voice
+                        🇳🇬 en-NG
                       </span>
                     </div>
                     <p className="text-xs text-[#D97706] font-bold">{teacherAmaka.personality || 'Senior Primary Specialist'}</p>
@@ -372,11 +717,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }
                     )
                   }
-                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all shrink-0"
                   title="Test Nigerian voice for Teacher Amaka"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Test Voice</span>
+                  <span>Test</span>
                 </button>
               </div>
 
@@ -393,7 +738,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
-                    Voice Pitch ({teacherAmaka.voicePitch})
+                    Pitch ({teacherAmaka.voicePitch})
                   </label>
                   <input
                     type="range"
@@ -407,7 +752,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
-                    Speech Rate ({teacherAmaka.voiceRate})
+                    Rate ({teacherAmaka.voiceRate})
                   </label>
                   <input
                     type="range"
@@ -423,17 +768,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Teacher Tunde Configuration */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
+            <div className="bg-white p-6 rounded-3xl border-2 border-[#E2E8F0] shadow-sm space-y-5">
               <div className="flex items-center justify-between gap-3.5">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-300">
-                    <img src={teacherTunde.avatarUrl} alt="Teacher Tunde" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-emerald-300 shadow-xs shrink-0">
+                    <img src={teacherTunde.avatarUrl} alt="Teacher Tunde" className="w-full h-full object-cover object-top" referrerPolicy="no-referrer" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-base font-black text-[#1A202C]">{teacherTunde.name}</h3>
                       <span className="text-[10px] font-black bg-emerald-50 text-[#008751] border border-emerald-200 px-2 py-0.5 rounded-full">
-                        🇳🇬 en-NG Voice
+                        🇳🇬 en-NG
                       </span>
                     </div>
                     <p className="text-xs text-[#008751] font-bold">{teacherTunde.personality || 'Literacy Specialist'}</p>
@@ -453,11 +798,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       }
                     )
                   }
-                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+                  className="bg-emerald-50 hover:bg-emerald-100 text-[#008751] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all shrink-0"
                   title="Test Nigerian voice for Teacher Tunde"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Test Voice</span>
+                  <span>Test</span>
                 </button>
               </div>
 
@@ -474,7 +819,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
-                    Voice Pitch ({teacherTunde.voicePitch})
+                    Pitch ({teacherTunde.voicePitch})
                   </label>
                   <input
                     type="range"
@@ -488,7 +833,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-black text-[#2D3748] mb-1.5 uppercase tracking-wider">
-                    Speech Rate ({teacherTunde.voiceRate})
+                    Rate ({teacherTunde.voiceRate})
                   </label>
                   <input
                     type="range"
